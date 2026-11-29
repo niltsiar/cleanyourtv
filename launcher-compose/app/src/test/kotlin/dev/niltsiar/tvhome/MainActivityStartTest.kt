@@ -1,6 +1,8 @@
 package dev.niltsiar.tvhome
 
+import android.app.ActivityManager
 import android.app.Application
+import android.content.ComponentCallbacks2
 import android.content.ComponentName
 import android.content.Intent
 import android.content.IntentFilter
@@ -8,6 +10,7 @@ import android.content.pm.ActivityInfo
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import android.os.Environment
+import android.os.Process
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
@@ -22,17 +25,21 @@ import de.infix.testBalloon.integration.robolectric.robolectricTestSuite
 import dev.niltsiar.tvhome.core.config.Choices
 import dev.niltsiar.tvhome.core.config.ConfigRepository
 import dev.niltsiar.tvhome.core.config.ThemeDirectory
+import dev.niltsiar.tvhome.core.model.Wallpaper
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.robolectric.Robolectric
 import org.robolectric.RuntimeEnvironment
@@ -203,6 +210,44 @@ class MainActivityStartTestContent :
 
                 shadowOf(home.get()).peekNextStartedActivity().shouldBeNull()
                 shadowOf(app).registeredReceivers.any { it.intentFilter.hasAction(Intent.ACTION_SCREEN_ON) }.shouldBeFalse()
+            }
+
+            test("home stopping after a running low that came while it was in front lets its pictures go") {
+                val home = showHome()
+                compose.waitForIdle()
+                val released = mutableListOf<Wallpaper>()
+                val watching =
+                    CoroutineScope(Dispatchers.Unconfined).launch {
+                        graph.wallpaperProvider.wallpaper(emptyFlow()).collect {
+                            released +=
+                                it
+                        }
+                    }
+
+                fun lastTrimLevel(level: Int) =
+                    shadowOf(app.getSystemService(ActivityManager::class.java)).setProcesses(
+                        listOf(
+                            ActivityManager.RunningAppProcessInfo().apply {
+                                pid = Process.myPid()
+                                lastTrimLevel = level
+                            },
+                        ),
+                    )
+
+                try {
+                    lastTrimLevel(0)
+                    home.pause().stop()
+                    withClue("no trim level, nothing released") { released.shouldBeEmpty() }
+
+                    home.restart().resume()
+                    @Suppress("DEPRECATION") // the level Android sends a foreground process
+                    lastTrimLevel(ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW)
+                    home.pause().stop()
+
+                    released shouldBe listOf(Wallpaper())
+                } finally {
+                    watching.cancel()
+                }
             }
         }
     })

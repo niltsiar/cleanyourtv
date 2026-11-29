@@ -1,6 +1,7 @@
 package dev.niltsiar.tvhome
 
 import android.annotation.SuppressLint
+import android.app.ActivityManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -199,14 +200,21 @@ class MainActivity : ComponentActivity() {
         graph.timeChanges.onStop()
         graph.wallpaperProvider.onStop()
         graph.shelfPosters.onStop()
+        // The key service keeps the process in the foreground: Android sends RUNNING_LOW once, often while Home is still in
+        // front, and calls onTrimMemory again only when the level changes. The level it last sent counts now that Home is gone.
+        releaseOnTrim(ActivityManager.RunningAppProcessInfo().also(ActivityManager::getMyMemoryState).lastTrimLevel)
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        releaseOnTrim(level)
     }
 
     /**
      * Another app needs the memory while Home is stopped: drop the artwork, the picture and the shelf posters, which Home loads
      * again when it shows them.
      */
-    override fun onTrimMemory(level: Int) {
-        super.onTrimMemory(level)
+    private fun releaseOnTrim(level: Int) {
         if (!shouldReleaseOnTrim(level, lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))) return
         graph.appsProvider.trimImages()
         graph.wallpaperProvider.releasePicture()
