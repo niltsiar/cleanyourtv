@@ -84,10 +84,10 @@ public class SystemSettings internal constructor(
 
     private fun vpnAppIntent(): Intent? = vpnApp()?.let(context.packageManager::tvLaunchIntent)
 
+    /** Enabled and exported: a vendor activity this launcher may not start opens nothing, and the next entry should. */
     private fun hasActivity(component: ComponentName): Boolean =
         try {
-            context.packageManager.getActivityInfo(component, 0)
-            true
+            context.packageManager.getActivityInfo(component, 0).exported
         } catch (e: PackageManager.NameNotFoundException) {
             false
         }

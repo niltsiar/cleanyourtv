@@ -51,7 +51,19 @@ class SystemSettingsTestContent :
 
                 fun install(packageName: String) = packages.installPackage(PackageInfo().apply { this.packageName = packageName })
 
-                fun installVendorSettings() = packages.addActivityIfNotPresent(ComponentName.unflattenFromString(vendor)!!)
+                /** An exported activity, as a vendor's settings screen is. */
+                fun installActivity(
+                    component: ComponentName,
+                    exported: Boolean = true,
+                ) = packages.addOrUpdateActivity(
+                    ActivityInfo().apply {
+                        packageName = component.packageName
+                        name = component.className
+                        this.exported = exported
+                    },
+                )
+
+                fun installVendorSettings() = installActivity(ComponentName.unflattenFromString(vendor)!!)
 
                 fun installVpnApp() {
                     val component = ComponentName("com.vpn.app", "com.vpn.app.Main")
@@ -150,13 +162,23 @@ class SystemSettingsTestContent :
             }
 
             test("the default constructor knows the vendor settings activities") {
-                packages.addActivityIfNotPresent(ComponentName("com.tcl.settings", "com.tcl.settings.ui.MainActivity"))
+                installActivity(ComponentName("com.tcl.settings", "com.tcl.settings.ui.MainActivity"))
 
                 SystemSettings(app).intent(Settings.ACTION_SETTINGS).component?.className shouldBe "com.tcl.settings.ui.MainActivity"
             }
 
+            test("a vendor entry whose activity is not exported gives way to the next entry") {
+                val hidden = ComponentName("com.tcl.settings", "com.tcl.settings.ui.MainActivity")
+                installActivity(hidden, exported = false)
+                installVendorSettings()
+
+                SystemSettings(app, listOf(hidden.flattenToString(), vendor), opened::add) { null }
+                    .intent(Settings.ACTION_SETTINGS)
+                    .component shouldBe ComponentName.unflattenFromString(vendor)
+            }
+
             test("a tcl settings app whose main activity sits outside ui opens that activity") {
-                packages.addActivityIfNotPresent(ComponentName("com.tcl.settings", "com.tcl.settings.MainActivity"))
+                installActivity(ComponentName("com.tcl.settings", "com.tcl.settings.MainActivity"))
 
                 SystemSettings(app).intent(Settings.ACTION_SETTINGS).component?.className shouldBe "com.tcl.settings.MainActivity"
             }
