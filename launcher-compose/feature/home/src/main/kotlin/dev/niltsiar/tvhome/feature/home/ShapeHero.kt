@@ -33,6 +33,9 @@ import kotlinx.coroutines.withContext
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
+import kotlin.math.ceil
+import kotlin.math.floor
+import kotlin.math.hypot
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -119,7 +122,8 @@ internal class HeroRoom(
  * read in the draw phase, null for no room. Shapes and morphs stay in the unit square: [draw] writes the morph into one
  * reused path, scaled into the square, only when the quantised progress or the square changes, and fills it with the art's
  * brush, one antialiased fill, two during the cross-fade, with no clip and no layer. [loadArt] makes an app's art at
- * [side], the square's side at rest, off the main thread; it is kept for the [keep] apps shown last, with its brush.
+ * [side], the square's side at rest, off the main thread, a banner whole in the [artBox] of the app's shape; it is kept for
+ * the [keep] apps shown last, with its brush.
  * Morphs are built on [dispatcher]; one coroutine at a time may call [show] and [hide], and a new call starts from what is
  * on screen.
  */
@@ -127,7 +131,7 @@ internal class HeroRoom(
 internal class ShapeHero(
     private val bounds: () -> IntRect?,
     private val side: () -> Int?,
-    private val loadArt: suspend (String, Int) -> ImageBitmap?,
+    private val loadArt: suspend (String, Int, (Float) -> IntRect) -> ImageBitmap?,
     private val keep: () -> Int,
     private val morphSpec: FiniteAnimationSpec<Float>?,
     private val fades: Boolean,
@@ -224,7 +228,7 @@ internal class ShapeHero(
             return
         }
         val index = heroShapeOf(key).ordinal
-        val next = artOf(key, artSide)
+        val next = artOf(key, artSide, index)
         val target = polygon(index)
         val visible = alpha.value > 0f
         progress.stop()
@@ -286,9 +290,11 @@ internal class ShapeHero(
     private suspend fun artOf(
         key: String,
         side: Int,
+        shape: Int,
     ): Art? {
         arts[key]?.takeIf { it.side == side }?.let { return it }
-        val made = loadArt(key, side)?.let { Art(it, side) } ?: return null
+        val outline = polygon(shape)
+        val made = loadArt(key, side) { aspect -> artBox(outline, aspect, side) }?.let { Art(it, side) } ?: return null
         arts[key] = made
         val kept = keep()
         val keys = arts.keys.iterator()
@@ -384,3 +390,67 @@ internal fun shapeOnScreen(
 }
 
 private const val FULL_TURN = (2 * PI).toFloat()
+
+/** The outline points [artBox] tests per unit of length along the outline. */
+private const val BOX_SAMPLES_PER_UNIT = 4096
+
+/**
+ * The largest box of width-to-height [aspect], centred in a square [side] px across, that lies whole inside [shape] drawn
+ * in that square: where the hero draws an app's art, so a wide banner shows whole. The box is the largest one no point of
+ * the outline enters, less the most the outline can reach between the points sampled, rounded inwards to whole px.
+ */
+internal fun artBox(
+    shape: RoundedPolygon,
+    aspect: Float,
+    side: Int,
+): IntRect {
+    // A centred box with half-height h and half-width h * aspect holds the point (dx, dy) when max(|dx| / aspect, |dy|) < h.
+    var half = Float.MAX_VALUE
+    for (c in shape.cubics) {
+        val leg =
+            maxOf(
+                hypot(c.control0X - c.anchor0X, c.control0Y - c.anchor0Y),
+                hypot(c.control1X - c.control0X, c.control1Y - c.control0Y),
+                hypot(c.anchor1X - c.control1X, c.anchor1Y - c.control1Y),
+            )
+        // The curve moves at most 3 x its longest leg per unit of t, so points stay 1 / BOX_SAMPLES_PER_UNIT apart at most.
+        val steps = ceil(3 * leg * BOX_SAMPLES_PER_UNIT).toInt().coerceAtLeast(1)
+        for (k in 0..steps) {
+            val t = k / steps.toFloat()
+            val u = 1 - t
+            val x = u * u * u * c.anchor0X + 3 * u * u * t * c.control0X + 3 * u * t * t * c.control1X + t * t * t * c.anchor1X
+            val y = u * u * u * c.anchor0Y + 3 * u * u * t * c.control0Y + 3 * u * t * t * c.control1Y + t * t * t * c.anchor1Y
+            half = minOf(half, maxOf(abs(x - 0.5f) / aspect, abs(y - 0.5f)))
+        }
+    }
+    // Between two points the outline is at most half their distance from one; the box edge moves max(1, 1 / aspect) as fast.
+    half -= maxOf(1f, 1f / aspect) / (2 * BOX_SAMPLES_PER_UNIT)
+    val halfHeight = half * side
+    val halfWidth = halfHeight * aspect
+    var width = span(side, halfWidth)
+    var height = span(side, halfHeight)
+    // The longer side follows the shorter, so the box keeps the aspect within a px.
+    if (aspect >= 1f) {
+        while (floor(height * aspect) > width) height--
+        width = floor(height * aspect).toInt()
+    } else {
+        while (floor(width / aspect) > height) width--
+        height = floor(width / aspect).toInt()
+    }
+    val left = start(side, halfWidth, width)
+    val top = start(side, halfHeight, height)
+    return IntRect(left, top, left + width, top + height)
+}
+
+/** The most whole px that fit between [side] / 2 - [half] and [side] / 2 + [half]. */
+private fun span(
+    side: Int,
+    half: Float,
+) = floor(side / 2f + half).toInt() - ceil(side / 2f - half).toInt()
+
+/** Where a run of [length] whole px starts between [side] / 2 - [half] and [side] / 2 + [half], as near centred as it can. */
+private fun start(
+    side: Int,
+    half: Float,
+    length: Int,
+) = ((side - length) / 2).coerceIn(ceil(side / 2f - half).toInt(), floor(side / 2f + half).toInt() - length)

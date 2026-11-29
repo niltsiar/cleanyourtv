@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import dev.niltsiar.tvhome.core.designsystem.TvTheme
@@ -359,7 +360,7 @@ internal fun rememberCinematicBackdrop(
     heroArt: suspend (String) -> ImageBitmap?,
     reordering: () -> Boolean,
     heroRoom: HeroRoom?,
-    heroShapeArt: suspend (String, Int) -> ImageBitmap?,
+    heroShapeArt: suspend (String, Int, (Float) -> IntRect) -> ImageBitmap?,
     heroKeep: () -> Int,
 ): CinematicBackdrop? {
     if (!layout.cinematic) return null
@@ -388,7 +389,7 @@ internal fun rememberCinematicBackdrop(
             ShapeHero(
                 bounds = { currentRoom?.square() },
                 side = { currentRoom?.side() },
-                loadArt = { key, side -> currentShapeArt(key, side) },
+                loadArt = { key, side, box -> currentShapeArt(key, side, box) },
                 keep = { currentKeep() },
                 morphSpec = motion.morphSpec().takeUnless { layout.glowSnap },
                 fades = motion.animations,

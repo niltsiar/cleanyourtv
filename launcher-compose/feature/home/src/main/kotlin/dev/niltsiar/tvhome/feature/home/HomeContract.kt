@@ -3,6 +3,7 @@ package dev.niltsiar.tvhome.feature.home
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.unit.IntRect
 import dev.niltsiar.tvhome.core.config.TvConfig
 import dev.niltsiar.tvhome.core.model.AppEntry
 import dev.niltsiar.tvhome.core.model.AppList
@@ -238,8 +239,11 @@ public class HomeSources(
     public val lastOpened: Flow<Map<String, Long>> = flowOf(emptyMap()),
     /** The softened art of a tile for the cinematic shelf; null for a tile without art. */
     public val heroArt: suspend (String) -> ImageBitmap? = { null },
-    /** A tile's art covering a square of the given side in px, for the shape-shift hero; null for a tile without art. */
-    public val heroShapeArt: suspend (String, Int) -> ImageBitmap? = { _, _ -> null },
+    /**
+     * A tile's art in a square of the given side in px, for the shape-shift hero: a banner whole in the box the function
+     * gives for its width-to-height ratio, an icon covering the square; null for a tile without art.
+     */
+    public val heroShapeArt: suspend (String, Int, (Float) -> IntRect) -> ImageBitmap? = { _, _, _ -> null },
     /** Whether the TV has an App info page for a package. */
     public val hasAppInfo: (String) -> Boolean = { false },
     /** Whether a vendor settings app is installed, for the Settings menu's "Native settings". */

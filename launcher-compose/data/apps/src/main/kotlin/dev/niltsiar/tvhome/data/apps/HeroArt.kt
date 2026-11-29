@@ -3,6 +3,7 @@ package dev.niltsiar.tvhome.data.apps
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.PorterDuff
 import android.graphics.drawable.Drawable
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -56,21 +57,69 @@ internal fun coverSquare(
 }
 
 /**
- * An app's [art] for the shape-shift hero, covering a square [side] px across ([coverSquare]), filtered, as a HARDWARE bitmap
- * the GPU holds: side x side x 4 bytes. Call it off the main thread.
+ * An app's [art] for the shape-shift hero, in a square [side] px across, filtered, as a HARDWARE bitmap the GPU holds:
+ * side x side x 4 bytes. A banner lies whole in the [box] its width-to-height ratio gets, on its [borderFill], which fills
+ * the rest of the square and shows through its clear pixels; an icon covers the square ([coverSquare]). Call it off the
+ * main thread.
  */
 internal fun shapeArtFrom(
     art: Drawable,
     side: Int,
+    box: (Float) -> IntRect,
 ): ImageBitmap {
     val soft = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
-    val cover = coverSquare(art.intrinsicWidth, art.intrinsicHeight, side)
-    art.setBounds(cover.left, cover.top, cover.right, cover.bottom)
-    art.draw(Canvas(soft))
+    val canvas = Canvas(soft)
+    val width = art.intrinsicWidth
+    val height = art.intrinsicHeight
+    if (width > 0 && height > 0 && isBannerShaped(width, height)) {
+        val inside = box(width / height.toFloat())
+        art.setBounds(inside.left, inside.top, inside.right, inside.bottom)
+        art.draw(canvas)
+        canvas.drawColor(borderFill(border(soft, inside)), PorterDuff.Mode.DST_OVER)
+    } else {
+        val cover = coverSquare(width, height, side)
+        art.setBounds(cover.left, cover.top, cover.right, cover.bottom)
+        art.draw(canvas)
+    }
     // A copy the GPU cannot take stays in software.
     val hardware = soft.copy(Bitmap.Config.HARDWARE, false) ?: return soft.asImageBitmap()
     soft.recycle()
     return hardware.asImageBitmap()
+}
+
+/** The outermost rows and columns of [box] in [bitmap]. */
+private fun border(
+    bitmap: Bitmap,
+    box: IntRect,
+): IntArray {
+    val w = box.width
+    val h = box.height
+    val pixels = IntArray(2 * w + 2 * h)
+    bitmap.getPixels(pixels, 0, w, box.left, box.top, w, 1)
+    bitmap.getPixels(pixels, w, w, box.left, box.bottom - 1, w, 1)
+    bitmap.getPixels(pixels, 2 * w, 1, box.left, box.top, 1, h)
+    bitmap.getPixels(pixels, 2 * w + h, 1, box.right - 1, box.top, 1, h)
+    return pixels
+}
+
+/**
+ * The opaque colour round a banner in the shape: the mean of its [border] pixels (ARGB, not premultiplied), each weighed
+ * by its alpha, so clear corners do not darken it. A border that is all clear gives black, as a tile shows behind clear art.
+ */
+internal fun borderFill(border: IntArray): Int {
+    var weight = 0L
+    var red = 0L
+    var green = 0L
+    var blue = 0L
+    for (p in border) {
+        val a = (p ushr 24).toLong()
+        weight += a
+        red += a * ((p shr 16) and 0xFF)
+        green += a * ((p shr 8) and 0xFF)
+        blue += a * (p and 0xFF)
+    }
+    if (weight == 0L) return opaque(0, 0, 0)
+    return opaque(((red + weight / 2) / weight).toInt(), ((green + weight / 2) / weight).toInt(), ((blue + weight / 2) / weight).toInt())
 }
 
 /** The [HERO_W] by [HERO_H] pixels (ARGB, opaque) made from the 192x108 pixels of [source], which are opaque too. */

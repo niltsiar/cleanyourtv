@@ -10,9 +10,11 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
@@ -69,6 +71,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flowOf
 import java.time.ZoneOffset
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 /** Golden images of Home in each look on the real presenter and screen (docs/testing.md, "Golden tests"). */
@@ -412,7 +415,7 @@ class ShapeHeroUiTestContent :
             ) = (one - other).size + (other - one).size
 
             test("the hero shows the focused app's art in its shape, clear of the top bar and the dock") {
-                showHome(cinematic, heroArt = { art(it) }, heroShapeArt = { _, side -> flat(green, side) })
+                showHome(cinematic, heroArt = { art(it) }, heroShapeArt = { _, side, _ -> flat(green, side) })
                 val pixels = heroPixels()
                 val width = compose.onRoot().captureToImage().width
                 val clear = with(compose.density) { 24.dp.roundToPx() }
@@ -424,17 +427,49 @@ class ShapeHeroUiTestContent :
                 withClue("on the side away from the text") { (pixels.minOf { it % width } > width / 2) shouldBe true }
             }
 
-            test("the hero over the cinematic art, in Expressive") {
-                showHome(
-                    cinematic,
-                    heroArt = { art(it) },
-                    heroShapeArt = { _, side -> bands(side, side, listOf(Color(0xFF2B4C7E), Color(0xFFE8A33D), Color(0xFF7FB069))) },
-                )
+            val navy = Color(0xFF1B2A4A)
+            val magenta = Color(0xFFFF00FF)
+
+            /** The px of a wordmark that runs from 2 % to 98 % of a wide banner, the last [wideBanner] made. */
+            var wordmark = 0
+
+            /** A 16:9 banner's art as the loader makes it: navy with a magenta wordmark, in the box [box] gives it, on navy. */
+            fun wideBanner(
+                side: Int,
+                box: (Float) -> IntRect,
+            ): ImageBitmap {
+                val banner = box(16f / 9f)
+                val left = banner.left + (banner.width * 0.02f).roundToInt()
+                val right = banner.right - (banner.width * 0.02f).roundToInt()
+                val top = banner.top + (banner.height * 0.1f).roundToInt()
+                val bottom = banner.bottom - (banner.height * 0.1f).roundToInt()
+                wordmark = (right - left) * (bottom - top)
+                return ImageBitmap(side, side).also { image ->
+                    val canvas = Canvas(image)
+                    canvas.drawRect(Rect(0f, 0f, side.toFloat(), side.toFloat()), Paint().apply { color = navy })
+                    canvas.drawRect(
+                        Rect(left.toFloat(), top.toFloat(), right.toFloat(), bottom.toFloat()),
+                        Paint().apply { color = magenta },
+                    )
+                }
+            }
+
+            test("the hero over the cinematic art, in Expressive, shows a wide banner whole in its shape") {
+                showHome(cinematic, heroArt = { art(it) }, heroShapeArt = { _, side, box -> wideBanner(side, box) })
+                val screen = compose.onRoot().captureToImage().toPixelMap()
+                var shown = 0
+                for (y in 0 until dockTop()) {
+                    for (x in screen.width / 2 until screen.width) {
+                        val c = screen[x, y]
+                        if (c.red - c.green > 0.5f && c.blue - c.green > 0.5f) shown++
+                    }
+                }
+                withClue("wordmark px shown of $wordmark") { shown shouldBe wordmark }
                 golden("expressive-cinematic-hero")
             }
 
             test("a dock move draws the shape between its two ends") {
-                showHome(cinematic, heroShapeArt = { _, side -> flat(green, side) })
+                showHome(cinematic, heroShapeArt = { _, side, _ -> flat(green, side) })
                 val start = heroPixels()
                 compose.onRoot().performKeyInput { pressKey(Key.DirectionRight) }
                 compose.mainClock.advanceTimeBy(64)
@@ -447,7 +482,7 @@ class ShapeHeroUiTestContent :
             }
 
             test("with animations off a dock move shows the next shape at once") {
-                showHome(cinematic.copy(animations = false), heroShapeArt = { _, side -> flat(green, side) })
+                showHome(cinematic.copy(animations = false), heroShapeArt = { _, side, _ -> flat(green, side) })
                 val start = heroPixels()
                 compose.onRoot().performKeyInput { pressKey(Key.DirectionRight) }
                 compose.mainClock.advanceTimeBy(64)
@@ -461,7 +496,7 @@ class ShapeHeroUiTestContent :
             test("with reduced motion the shape jumps and the art cross-fades") {
                 showHome(
                     cinematic.copy(reducedMotion = true),
-                    heroShapeArt = { key, side -> flat(if (key == "pkg.1") green else blue, side) },
+                    heroShapeArt = { key, side, _ -> flat(if (key == "pkg.1") green else blue, side) },
                 )
                 compose.onRoot().performKeyInput { pressKey(Key.DirectionRight) }
                 compose.mainClock.advanceTimeBy(64)
@@ -494,7 +529,7 @@ class ShapeHeroUiTestContent :
             fun HomeGoldenFixture.clearance() = with(compose.density) { 24.dp.roundToPx() }
 
             test("with the app's cards row shown no hero pixel lies in the row or within 24 dp above it") {
-                showHome(withCards, heroShapeArt = { _, side -> flat(green, side) })
+                showHome(withCards, heroShapeArt = { _, side, _ -> flat(green, side) })
                 val row = (0..2).map { pxBounds("shelf:card:$it") }
                 val width = compose.onRoot().captureToImage().width
                 val limit = row.minOf { it.top } - clearance()
@@ -503,7 +538,7 @@ class ShapeHeroUiTestContent :
             }
 
             test("an app without cards shows the hero in the 462 px square it has without the row") {
-                showHome(withCards, heroShapeArt = { _, side -> flat(green, side) })
+                showHome(withCards, heroShapeArt = { _, side, _ -> flat(green, side) })
                 press(Key.DirectionRight)
                 val pixels = heroPixels()
                 val width = compose.onRoot().captureToImage().width
@@ -511,27 +546,44 @@ class ShapeHeroUiTestContent :
                 val ys = pixels.map { it / width }
                 // pkg.2's shape as it draws in the square (1362, 200, 1824, 662) of a Home without the app shelf.
                 withClue("x ${xs.min()}..${xs.max()}, y ${ys.min()}..${ys.max()}") {
-                    (abs(xs.min() - 1438) <= 1 && abs(xs.max() - 1797) <= 1 && abs(ys.min() - 225) <= 1 && abs(ys.max() - 586) <= 1) shouldBe true
+                    (
+                        abs(
+                            xs.min() - 1438,
+                        ) <= 1 && abs(xs.max() - 1797) <= 1 && abs(ys.min() - 225) <= 1 && abs(ys.max() - 586) <= 1
+                    ) shouldBe
+                        true
                 }
             }
 
             for (direction in listOf(LayoutDirection.Ltr, LayoutDirection.Rtl)) {
                 test("a title that runs past the text box moves the hero 24 dp clear of it, $direction") {
-                    showHome(cinematic, apps = titled(LongTitle), heroShapeArt = { _, side -> flat(green, side) }, direction = direction)
+                    showHome(cinematic, apps = titled(LONG_TITLE), heroShapeArt = {
+                        _,
+                        side,
+                        _,
+                        ->
+                        flat(green, side)
+                    }, direction = direction)
                     val title = pxBounds("shelf:name")
                     val width = compose.onRoot().captureToImage().width
                     val xs = heroPixels().map { it % width }
                     withClue("hero pixels beside a title ${title.width} px wide") { (xs.size > 10_000) shouldBe true }
                     if (direction == LayoutDirection.Ltr) {
-                        withClue("hero from ${xs.min()} px, title to ${title.right} px") { (xs.min() >= title.right + clearance()) shouldBe true }
+                        withClue("hero from ${xs.min()} px, title to ${title.right} px") {
+                            (xs.min() >= title.right + clearance()) shouldBe
+                                true
+                        }
                     } else {
-                        withClue("hero to ${xs.max()} px, title from ${title.left} px") { (xs.max() < title.left - clearance()) shouldBe true }
+                        withClue("hero to ${xs.max()} px, title from ${title.left} px") {
+                            (xs.max() < title.left - clearance()) shouldBe
+                                true
+                        }
                     }
                 }
             }
 
             test("a title that leaves under 160 dp hides the hero for that app, and the next app shows it") {
-                showHome(cinematic, apps = titled(LongerTitle), heroShapeArt = { _, side -> flat(green, side) })
+                showHome(cinematic, apps = titled(LONGER_TITLE), heroShapeArt = { _, side, _ -> flat(green, side) })
                 val title = pxBounds("shelf:name")
                 withClue("title width ${title.width} px") { heroPixels().size shouldBe 0 }
                 press(Key.DirectionRight)
@@ -539,7 +591,7 @@ class ShapeHeroUiTestContent :
             }
 
             test("glass draws no hero") {
-                showHome(cinematic.copy(look = Look.Glass), heroShapeArt = { _, side -> flat(green, side) })
+                showHome(cinematic.copy(look = Look.Glass), heroShapeArt = { _, side, _ -> flat(green, side) })
                 heroPixels().size shouldBe 0
             }
         }
@@ -631,11 +683,11 @@ class HomeLeafLookTestContent :
 /** The corner of Home's tiles at rest. */
 private val TileCorner = 12.dp
 
-/** The App highlights of the other scenes: three posters, none watched. */
 /** A title about 680 dp wide in the cinematic voice, and one about 740 dp. */
-private const val LongTitle = "Wonderful Streams 2"
-private const val LongerTitle = "Wonderful Streams Box"
+private const val LONG_TITLE = "Wonderful Streams 2"
+private const val LONGER_TITLE = "Wonderful Streams Box"
 
+/** The App highlights of the other scenes: three posters, none watched. */
 private val ShelfItems =
     listOf(
         ShelfItem(packageName = "pkg.1", title = "Severance", kind = ShelfKind.Continue, posterUri = "content://pkg.1/1"),
@@ -724,7 +776,7 @@ private class HomeGoldenFixture : JUnit4RulesContext() {
         sleepMinutesLeft: Int? = null,
         network: NetworkState = NetworkState(NetworkLink.Wifi, ssid = "Home", validated = true),
         heroArt: suspend (String) -> ImageBitmap? = { null },
-        heroShapeArt: suspend (String, Int) -> ImageBitmap? = { _, _ -> null },
+        heroShapeArt: suspend (String, Int, (Float) -> IntRect) -> ImageBitmap? = { _, _, _ -> null },
         wallpaper: ImageBitmap = picture,
         shelfItems: List<ShelfItem> = ShelfItems,
         direction: LayoutDirection = LayoutDirection.Ltr,

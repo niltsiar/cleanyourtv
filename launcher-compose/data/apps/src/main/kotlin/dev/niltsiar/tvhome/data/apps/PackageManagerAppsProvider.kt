@@ -10,6 +10,7 @@ import android.content.pm.ResolveInfo
 import android.util.Log
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.unit.IntRect
 import androidx.core.content.ContextCompat
 import dev.niltsiar.tvhome.core.config.TvConfig
 import dev.niltsiar.tvhome.core.model.AppEntry
@@ -178,17 +179,20 @@ public class PackageManagerAppsProvider(
         }
 
     /**
-     * The art of the tile [key] for the shape-shift hero: its largest banner, else its icon, covering a square [side] px
-     * across, made on each ask (the hero keeps it); null when the tile is gone or has no art.
+     * The art of the tile [key] for the shape-shift hero in a square [side] px across ([shapeArtFrom]): its largest banner
+     * whole in the [box] of its width-to-height ratio, else its icon covering the square, made on each ask (the hero keeps
+     * it); null when the tile is gone or has no art.
      */
     public suspend fun heroShapeArt(
         key: String,
         side: Int,
+        box: (Float) -> IntRect,
     ): ImageBitmap? =
         withContext(Dispatchers.IO) {
             val info = infos[key] ?: return@withContext null
             try {
-                tileImages().largestArtwork(info.activityInfo) { info.loadIcon(context.packageManager) }?.let { shapeArtFrom(it, side) }
+                val art = tileImages().largestArtwork(info.activityInfo) { info.loadIcon(context.packageManager) }
+                art?.let { shapeArtFrom(it, side, box) }
             } catch (e: RuntimeException) {
                 Log.w(TAG, "no hero shape art for $key: $e")
                 null

@@ -40,8 +40,11 @@ val ShapeHeroTest by testSuite {
             (a * c.anchor0Y + b * c.control0Y + d * c.control1Y + e * c.anchor1Y)
     }
 
-    /** The outline as a closed polyline, 16 segments per cubic. */
-    fun polyline(cubics: List<Cubic>): List<Pair<Float, Float>> = cubics.flatMap { c -> (0 until 16).map { point(c, it / 16f) } }
+    /** The outline as a closed polyline, [steps] segments per cubic. */
+    fun polyline(
+        cubics: List<Cubic>,
+        steps: Int = 16,
+    ): List<Pair<Float, Float>> = cubics.flatMap { c -> (0 until steps).map { point(c, it / steps.toFloat()) } }
 
     fun distance(
         x: Float,
@@ -236,5 +239,61 @@ val ShapeHeroTest by testSuite {
         // Text to 740 dp (1480 px): 1920 - 96 - 1480 - 48 = 296 px.
         with(tv) { heroSquare(1920, dockTop = 734f, rtl = false, dockReach = 72f, textEnd = 1480f) }.shouldBeNull()
         with(tv) { heroSquare(1920, dockTop = 734f, rtl = true, dockReach = 72f, textEnd = 1480f) }.shouldBeNull()
+    }
+
+    /** Whether ([x], [y]) lies inside the closed [line], by the even-odd rule. */
+    fun inside(
+        x: Float,
+        y: Float,
+        line: List<Pair<Float, Float>>,
+    ): Boolean {
+        var odd = false
+        for (i in line.indices) {
+            val (ax, ay) = line[i]
+            val (bx, by) = line[(i + 1) % line.size]
+            if ((ay > y) != (by > y) && x < ax + (y - ay) * (bx - ax) / (by - ay)) odd = !odd
+        }
+        return odd
+    }
+
+    val banners = listOf("16:9" to 16f / 9f, "2:1" to 2f, "1:1" to 1f)
+
+    /**
+     * What is wrong with each shape's art box at [side] px: a banner of the wrong aspect, a corner or edge midpoint outside
+     * the shape, the outline inside the box, or more than 2 px between the box and the outline all round.
+     */
+    fun boxFaults(side: Int): List<String> =
+        HeroShape.entries.flatMap { shape ->
+            val polygon = shape.polygon()
+            val line = polyline(polygon.cubics, steps = 256).map { (x, y) -> x * side to y * side }
+            banners.mapNotNull { (name, aspect) ->
+                val box = artBox(polygon, aspect, side)
+                val l = box.left.toFloat()
+                val t = box.top.toFloat()
+                val r = box.right.toFloat()
+                val b = box.bottom.toFloat()
+                val edge = listOf(l to t, r to t, r to b, l to b, (l + r) / 2 to t, r to (t + b) / 2, (l + r) / 2 to b, l to (t + b) / 2)
+                when {
+                    abs(box.width - box.height * aspect) > 1f -> "$shape $name: ${box.width} x ${box.height}"
+
+                    edge.any { (x, y) -> !inside(x, y, line) } -> "$shape $name: $box leaves the shape"
+
+                    line.any { (x, y) -> x > l && x < r && y > t && y < b } -> "$shape $name: the outline enters $box"
+
+                    line.none { (x, y) ->
+                        x > l - 2 && x < r + 2 && y > t - 2 && y < b + 2
+                    } -> "$shape $name: $box does not touch the shape"
+
+                    else -> null
+                }
+            }
+        }
+
+    test("a 16:9, a 2:1 and a 1:1 banner lie whole inside each shape at 420 dp on the TV, as large as the shape allows") {
+        boxFaults(840).shouldBeEmpty()
+    }
+
+    test("at the least side, 160 dp at density 2, each banner still lies whole inside each shape") {
+        boxFaults(320).shouldBeEmpty()
     }
 }
