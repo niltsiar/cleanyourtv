@@ -34,6 +34,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 private const val ART_IN_MS = 420
@@ -56,7 +57,8 @@ private const val REORDER_GLOW_MIX = 0.5f
  * From one app to the next the art cross-fades and the glow changes colour, both in one [cinematicTween]. While
  * [reordering] the glow is at most [REORDER_GLOW_CORE] strong and half the way to grey, so a vivid app does not flood the
  * screen. [show] and [hide] run the fades; one coroutine at a time may call them, and a new call continues from what is
- * on screen.
+ * on screen. For the dock's blur it keeps the [settled] state of the app focus is on, draws such a state off the main
+ * thread with [drawSettled], and says how the states on screen mix in [bandFrom], [bandTo], [bandMix] and [bandShown].
  */
 @Stable
 internal class CinematicBackdrop(
@@ -74,7 +76,18 @@ internal class CinematicBackdrop(
     private val artMix = Animatable(1f)
     private val glowColor = Animatable(NoArtGlow, Color.VectorConverter(NoArtGlow.colorSpace))
     private val glowAlpha = Animatable(0f)
-    private var scrim by mutableStateOf<ImageBitmap?>(null)
+
+    /** The dock tiles the glow's colour moves from and to, and the colour it moved from. */
+    private var glowFromKey: String? = null
+    private var glowKey: String? = null
+    private var glowFrom = NoArtGlow
+
+    var scrim by mutableStateOf<ImageBitmap?>(null)
+        private set
+
+    /** The app focus is on, with its art in: the state the backdrop settles on. */
+    var settled by mutableStateOf<CinematicTarget?>(null)
+        private set
     private var glowBrush: Brush? = null
     private var glowBrushColor = Color.Unspecified
     private var glowBrushSize = Size.Zero
@@ -94,13 +107,69 @@ internal class CinematicBackdrop(
                 art?.let { if (mix > 0f) drawArt(it, alpha * mix) }
             }
             val glow = glowAlpha.value
-            if (glow > 0f) {
-                val calm = reordering()
-                val color = if (calm) lerp(glowColor.value, NoArtGlow, REORDER_GLOW_MIX) else glowColor.value
-                drawRect(glowBrush(color, size), alpha = if (calm) glow * REORDER_GLOW_CORE / GLOW_CORE else glow)
-            }
-            scrim?.let { drawImage(it, dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()), alpha = layout.scrimAlpha) }
+            if (glow > 0f) drawGlow(glowColor.value, glow, reordering()) { glowBrush(it, size) }
+            scrim?.let { drawScrim(it) }
         }
+
+    /**
+     * What [draw] shows once [target] is fully in (null: no app), with the cinematic [scrim] and the glow [calm] as in reorder
+     * mode. It touches no state of this backdrop, so it may run off the main thread.
+     */
+    fun drawSettled(
+        scope: DrawScope,
+        target: CinematicTarget?,
+        scrim: ImageBitmap?,
+        calm: Boolean,
+    ) = with(scope) {
+        if (target != null) {
+            target.art?.let { if (layout.artAlpha > 0f) drawArt(it, layout.artAlpha) }
+            if (layout.ambientGlow) drawGlow(target.glow, 1f, calm) { glowBrushOf(it, size) }
+        }
+        scrim?.let { drawScrim(it) }
+    }
+
+    /** The tile whose settled state fades out under the dock, read in the draw phase. */
+    val bandFrom: String? get() = if (layout.artAlpha > 0f) fromKey else glowFromKey
+
+    /** The tile whose settled state fades in under the dock. */
+    val bandTo: String? get() = if (layout.artAlpha > 0f) artKey else glowKey
+
+    /** How far [bandTo] has replaced [bandFrom], 0 to 1: the art's mix, or without art how far the glow's colour has moved. */
+    val bandMix: Float get() = if (layout.artAlpha > 0f) artMix.value else glowMix()
+
+    /** How much of an app's state shows over the no-app state, 0 to 1: the art's alpha, or without art the glow's. */
+    val bandShown: Float get() = if (layout.artAlpha > 0f) artAlpha.value / layout.artAlpha else glowAlpha.value
+
+    /** How far the glow's colour has moved from [glowFrom] to its target, on the channel that moves the most. */
+    private fun glowMix(): Float {
+        val now = glowColor.value
+        val to = glowColor.targetValue
+        val red = abs(to.red - glowFrom.red)
+        val green = abs(to.green - glowFrom.green)
+        val blue = abs(to.blue - glowFrom.blue)
+        val channel: (Color) -> Float =
+            when {
+                red >= green && red >= blue -> Color::red
+                green >= blue -> Color::green
+                else -> Color::blue
+            }
+        val move = channel(to) - channel(glowFrom)
+        return if (abs(move) < MIN_GLOW_MOVE) 1f else ((channel(now) - channel(glowFrom)) / move).coerceIn(0f, 1f)
+    }
+
+    /** The glow in [color] at [alpha], or [calm] as reorder mode draws it: at most [REORDER_GLOW_CORE] and half the way to grey. */
+    private inline fun DrawScope.drawGlow(
+        color: Color,
+        alpha: Float,
+        calm: Boolean,
+        brush: (Color) -> Brush,
+    ) {
+        val shown = if (calm) lerp(color, NoArtGlow, REORDER_GLOW_MIX) else color
+        drawRect(brush(shown), alpha = if (calm) alpha * REORDER_GLOW_CORE / GLOW_CORE else alpha)
+    }
+
+    private fun DrawScope.drawScrim(image: ImageBitmap) =
+        drawImage(image, dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()), alpha = layout.scrimAlpha)
 
     private fun DrawScope.drawArt(
         image: ImageBitmap,
@@ -118,9 +187,14 @@ internal class CinematicBackdrop(
         accent: Color,
         loadArt: suspend () -> ImageBitmap?,
     ) {
+        val glow = accent.takeIf { it.isSpecified } ?: NoArtGlow
         coroutineScope {
-            if (layout.ambientGlow) launch { showGlow(accent.takeIf { it.isSpecified } ?: NoArtGlow) }
-            if (layout.artAlpha > 0f) showArt(key, loadArt)
+            if (layout.ambientGlow) launch { showGlow(key, glow) }
+            if (layout.artAlpha > 0f) {
+                showArt(key, loadArt) { settled = CinematicTarget(key, art, glow) }
+            } else {
+                settled = CinematicTarget(key, null, glow)
+            }
         }
     }
 
@@ -132,9 +206,11 @@ internal class CinematicBackdrop(
         }
     }
 
+    /** Fades in the art of [key] from [loadArt]; [onArt] runs once that art is in [art], before it fades. */
     private suspend fun showArt(
         key: String,
         loadArt: suspend () -> ImageBitmap?,
+        onArt: () -> Unit,
     ) {
         val back = key == artKey
         if (!back && key == fromKey && artMix.value < 1f) {
@@ -151,6 +227,7 @@ internal class CinematicBackdrop(
             artKey = key
             artMix.snapTo(if (blend) 0f else 1f)
         }
+        onArt()
         coroutineScope {
             if (artAlpha.value < layout.artAlpha) launch { fadeTo(artAlpha, layout.artAlpha, if (back) ART_IN_MS else ART_FIRST_IN_MS) }
             if (artMix.value < 1f) {
@@ -161,11 +238,23 @@ internal class CinematicBackdrop(
         }
     }
 
-    private suspend fun showGlow(color: Color) {
+    private suspend fun showGlow(
+        key: String,
+        color: Color,
+    ) {
         coroutineScope {
             val shown = glowAlpha.value > 0f
             if (glowAlpha.value < 1f) launch { fadeTo(glowAlpha, 1f, GLOW_FIRST_IN_MS) }
-            if (shown && layout.animated && !layout.glowSnap) glowColor.animateTo(color, cinematicTween()) else glowColor.snapTo(color)
+            if (shown && layout.animated && !layout.glowSnap) {
+                glowFromKey = glowKey
+                glowFrom = glowColor.value
+                glowKey = key
+                glowColor.animateTo(color, cinematicTween())
+            } else {
+                glowKey = key
+                glowColor.snapTo(color)
+            }
+            glowFromKey = null
         }
     }
 
@@ -182,19 +271,24 @@ internal class CinematicBackdrop(
         size: Size,
     ): Brush {
         glowBrush?.let { if (color == glowBrushColor && size == glowBrushSize) return it }
-        val brush =
-            Brush.radialGradient(
-                0f to color.copy(alpha = GLOW_CORE),
-                GLOW_MID_STOP to color.copy(alpha = GLOW_MID),
-                1f to color.copy(alpha = 0f),
-                center = Offset(size.width * (if (direction == LayoutDirection.Rtl) GLOW_X_RTL else GLOW_X), size.height * GLOW_Y),
-                radius = size.width * GLOW_RADIUS,
-            )
+        val brush = glowBrushOf(color, size)
         glowBrush = brush
         glowBrushColor = color
         glowBrushSize = size
         return brush
     }
+
+    private fun glowBrushOf(
+        color: Color,
+        size: Size,
+    ): Brush =
+        Brush.radialGradient(
+            0f to color.copy(alpha = GLOW_CORE),
+            GLOW_MID_STOP to color.copy(alpha = GLOW_MID),
+            1f to color.copy(alpha = 0f),
+            center = Offset(size.width * (if (direction == LayoutDirection.Rtl) GLOW_X_RTL else GLOW_X), size.height * GLOW_Y),
+            radius = size.width * GLOW_RADIUS,
+        )
 }
 
 private const val GLOW_CORE = 0xA6 / 255f
@@ -204,6 +298,9 @@ private const val GLOW_X = 0.80f
 private const val GLOW_X_RTL = 0.20f
 private const val GLOW_Y = 0.06f
 private const val GLOW_RADIUS = 0.78f
+
+/** The least move of a glow channel that counts as a change of colour. */
+private const val MIN_GLOW_MOVE = 1f / 255f
 
 /** The scrim as a small picture (480x270), so its strength is the alpha it is drawn with: one texture, no layer. */
 private fun buildScrim(direction: LayoutDirection): ImageBitmap {
@@ -230,6 +327,13 @@ private fun buildScrim(direction: LayoutDirection): ImageBitmap {
     }
     return image
 }
+
+/** A settled cinematic state: the dock tile [key], its softened [art] and its [glow] colour. */
+internal data class CinematicTarget(
+    val key: String,
+    val art: ImageBitmap?,
+    val glow: Color,
+)
 
 private data class ShelfFocus(
     val key: String,

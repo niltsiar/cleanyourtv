@@ -8,8 +8,8 @@ import kotlin.math.pow
 /**
  * The dock panel's look, from the theme: whether it is drawn at all ([band]), the percent [opacity] that sets its tint
  * (null: a tint that lightens on a bright wallpaper), [glass] for the dock's own glass (the light tint whatever the TV's night
- * mode, and in the Expressive look the frost under its container), and the [edgeLight] of the focused tile on its rim and
- * floor. With [evenPadding] the panel pads its tiles the same on all four sides.
+ * mode, and in the Expressive look the blurred backdrop under its container), and the [edgeLight] of the focused tile on its
+ * rim and floor. With [evenPadding] the panel pads its tiles the same on all four sides.
  */
 @Immutable
 public data class DockLook(

@@ -63,8 +63,8 @@ private val DockShadowDrop = 6.dp
  * a focused tile's halo inside it ends before that edge.
  *
  * In [Look.Expressive] the panel is the house container of the [TvTheme.surfaces]' scheme, dark or light, at [containerAlpha]
- * (read in the draw phase), over the frost only when [GlassState.dockFrost] holds the dock's glass, with no sheen, rim, edge or
- * shadow; the [edgeLight] is the only colour of the focused app.
+ * (read in the draw phase), over what [underlay] draws when there is one, with no sheen, rim, edge or shadow; the [edgeLight]
+ * is the only colour of the focused app.
  */
 @Composable
 public fun DockSurface(
@@ -77,6 +77,7 @@ public fun DockSurface(
     gloss: () -> Float = { 1f },
     containerAlpha: () -> Float = { 1f },
     shade: () -> Float = { 0f },
+    underlay: (DrawScope.() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val colours = TvTheme.elementColors
@@ -95,6 +96,7 @@ public fun DockSurface(
                 .glassFrost(glass, dock = true)
                 .drawBehind {
                     if (lookState.look == Look.Expressive) {
+                        underlay?.invoke(this)
                         drawRect(lookState.scheme(dark).surfaceContainer, alpha = containerAlpha())
                     } else {
                         drawRect(tint())

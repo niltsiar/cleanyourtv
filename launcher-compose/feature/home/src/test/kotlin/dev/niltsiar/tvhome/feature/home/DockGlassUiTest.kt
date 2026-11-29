@@ -2,6 +2,7 @@ package dev.niltsiar.tvhome.feature.home
 
 import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,6 +51,7 @@ import io.kotest.matchers.comparables.shouldBeLessThanOrEqualTo
 import io.kotest.matchers.floats.plusOrMinus
 import io.kotest.matchers.ranges.shouldBeIn
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -163,11 +165,13 @@ class DockGlassUiTestContent :
                 if (theme == Look.Expressive) {
                     for (dark in listOf(true, false)) {
                         val mode = if (dark) "night mode" else "no night mode"
-                        test("with $mode the container keeps its shade over a mid, a white and a near black glass dock, in Expressive") {
+                        test(
+                            "with $mode the container keeps its shade over a mid, a white and a near black see-through dock, in Expressive",
+                        ) {
                             testLook = theme
 
-                            val wallpaper = MutableStateFlow(Wallpaper(thumbnail = uniform))
-                            showHome(uniform, darkTheme = dark, wallpaper = wallpaper)
+                            val wallpaper = MutableStateFlow(Wallpaper(picture = uniform, thumbnail = uniform))
+                            showHome(uniform, darkTheme = dark, wallpaper = wallpaper, inlineBakes = true)
                             val at = gap()
                             val (container, _) = containerAndGround(at)
                             withClue("the container is $container") {
@@ -177,18 +181,15 @@ class DockGlassUiTestContent :
                                     container.luminance() shouldBeGreaterThan 0.75f
                                 }
                             }
-                            dockOverride = DockLook(glass = true)
-                            awaitBake { glass.dockFrost != null }
                             for (picture in listOf(uniform, white, night)) {
-                                val before = glass.dockLightness
-                                wallpaper.value = Wallpaper(thumbnail = picture)
-                                if (picture !== uniform) awaitBake { glass.dockLightness != before }
+                                wallpaper.value = Wallpaper(picture = picture, thumbnail = picture)
+                                settle()
+                                val (_, ground) = containerAndGround(at, glass = true)
+                                dockOverride = DockLook(glass = true)
                                 settle()
 
                                 val alpha = DockLook(glass = true).containerAlpha(dark, glass.dockLightness)
-                                withClue("L* ${glass.dockLightness}") {
-                                    assertSame(over(container, alpha, frostAt(picture, at, glass = true)), screenAt(at))
-                                }
+                                withClue("L* ${glass.dockLightness}") { assertSame(over(container, alpha, ground), screenAt(at)) }
                             }
                         }
                     }
@@ -196,25 +197,69 @@ class DockGlassUiTestContent :
 
                 if (theme == Look.Expressive) {
                     test(
-                        "dock glass draws the glass frost under the container and without it the container lies on the wallpaper, in Expressive",
+                        "a see-through dock shows the backdrop blurred and without dock glass the container lies on it sharp, in Expressive",
                     ) {
                         testLook = theme
 
-                        showHome(uniform)
-                        val at = gap()
-                        val (_, ground) = containerAndGround(at)
+                        // White left of the screen's middle, black right of it: the gap between the third and fourth tiles.
+                        val halves = bitmap(320, 180) { x, _ -> grey(if (x < 160) 255 else 0) }
+                        showHome(halves, wallpaper = flowOf(Wallpaper(picture = halves, thumbnail = halves)), inlineBakes = true)
+                        val middle = gap()
+                        val left = middle.copy(x = middle.x - 6f)
+                        val right = middle.copy(x = middle.x + 6f)
+                        val far = Offset((dockTile(1).right.value + dockTile(2).left.value) / 2f, middle.y)
                         dockOverride = DockLook(opacity = 30)
                         settle()
-                        val without = screenAt(at)
+                        val sharp = screenAt(left).red - screenAt(right).red
+                        val sharpFar = screenAt(far)
                         dockOverride = DockLook(opacity = 30, glass = true)
-                        awaitBake { glass.dockFrost != null }
                         settle()
-                        val withGlass = screenAt(at)
+                        val blurred = screenAt(left).red - screenAt(right).red
 
-                        // The container adds the same to both: the difference is the frost over the ground, through the container.
-                        val added = channels(withGlass, without) { a, b -> a - b }
-                        val frost = channels(frostAt(uniform, at, glass = true), ground) { a, b -> a - b }
-                        assertSame(over(Color.Black, 0.85f * 0.30f, frost), added)
+                        withClue("the edge 12 dp wide goes from $sharp sharp to $blurred blurred") { blurred shouldBeLessThan 0.6f * sharp }
+                        withClue("far from the edge the blur leaves the picture as it is") { assertSame(sharpFar, screenAt(far)) }
+                    }
+                }
+
+                if (theme == Look.Expressive) {
+                    test(
+                        "a see-through dock over a ramp from black to white draws the grey behind it, so its band lies where it was baked, in Expressive",
+                    ) {
+                        testLook = theme
+
+                        // A straight ramp from 35 to 95 percent of the height, which a blur leaves as it is.
+                        val ramp = bitmap(640, 360) { _, y -> grey(((y / 359f - 0.35f) / 0.6f).coerceIn(0f, 1f).times(255).toInt()) }
+                        showHome(ramp, wallpaper = flowOf(Wallpaper(picture = ramp, thumbnail = ramp)), inlineBakes = true)
+                        val at = gap()
+                        dockOverride = DockLook(opacity = 0)
+                        settle()
+                        val sharp = screenAt(at)
+                        dockOverride = DockLook(opacity = 0, glass = true)
+                        settle()
+
+                        assertSame(sharp, screenAt(at), tolerance = 3)
+                    }
+                }
+
+                if (theme == Look.Expressive) {
+                    test("a see-through dock takes the colour of the focused app's art, in Expressive") {
+                        testLook = theme
+
+                        val red = bitmap(48, 27) { _, _ -> (0xFF shl 24) or (220 shl 16) or (30 shl 8) or 30 }
+                        val blue = bitmap(48, 27) { _, _ -> (0xFF shl 24) or (30 shl 16) or (30 shl 8) or 220 }
+                        showHome(
+                            night,
+                            cinematic.copy(dockGlass = true),
+                            wallpaper = flowOf(Wallpaper(picture = night, thumbnail = night)),
+                            heroArt = { if (it == "pkg.1") red else blue },
+                            inlineBakes = true,
+                        )
+                        val onRed = screenAt(gap())
+                        press(Key.DirectionRight)
+                        val onBlue = screenAt(gap())
+
+                        withClue("on the red app $onRed") { onRed.red - onRed.blue shouldBeGreaterThan 0.1f }
+                        withClue("on the blue app $onBlue") { onBlue.blue - onBlue.red shouldBeGreaterThan 0.1f }
                     }
                 }
 
@@ -351,12 +396,15 @@ class DockGlassUiTestContent :
                     redOutsideTop(1) shouldBe (redOutsideTop(8) plusOrMinus 0.06f)
                 }
 
-                test("dock glass holds a saturated wallpaper to 035 saturation so a sky colour does not pool$named") {
-                    testLook = theme
+                if (theme == Look.Glass) {
+                    test("dock glass holds a saturated wallpaper to 035 saturation so a sky colour does not pool") {
 
-                    showHome(cyan, cinematic.copy(dockGlass = true))
+                        showHome(cyan, cinematic.copy(dockGlass = true))
 
-                    withClue("saturation ${saturation(screenAt(gap()))}") { saturation(screenAt(gap())) shouldBeLessThanOrEqualTo 0.36f }
+                        withClue(
+                            "saturation ${saturation(screenAt(gap()))}",
+                        ) { saturation(screenAt(gap())) shouldBeLessThanOrEqualTo 0.36f }
+                    }
                 }
 
                 if (theme == Look.Glass) {
@@ -762,24 +810,30 @@ private class DockGlassUiTestFixture : JUnit4RulesContext() {
         wallpaper: Flow<Wallpaper> = flowOf(Wallpaper(thumbnail = thumbnail)),
         shown: List<AppEntry> = apps,
         docked: Int = 0,
+        heroArt: suspend (String) -> ImageBitmap? = { null },
+        inlineBakes: Boolean = false,
     ) {
         val sources = sources(apps = flowOf(AppList(shown, docked)), wallpaper = wallpaper)
         compose.setContent {
-            TvTheme(look = testLook, darkTheme = darkTheme) {
-                glass = rememberGlassState()
-                val viewModel = rememberHomeViewModel(sources, config, mutableListOf())
-                val state = viewModel.uiState.collectAsState()
-                HomeScreen(
-                    state = { state.value },
-                    layout = config.homeLayout(),
-                    onFocus = viewModel::onFocus,
-                    onClick = {},
-                    topBar = config.topBarLayout(),
-                    shelfLayout = config.shelfLayout().copy(scrimAlpha = 0f),
-                    dockLook = dockOverride ?: config.dockLook(),
-                    actions = viewModel.actions,
-                    glass = glass,
-                )
+            val bakes = if (inlineBakes) Dispatchers.Unconfined else LocalBakeDispatcher.current
+            CompositionLocalProvider(LocalBakeDispatcher provides bakes) {
+                TvTheme(look = testLook, darkTheme = darkTheme) {
+                    glass = rememberGlassState()
+                    val viewModel = rememberHomeViewModel(sources, config, mutableListOf())
+                    val state = viewModel.uiState.collectAsState()
+                    HomeScreen(
+                        state = { state.value },
+                        layout = config.homeLayout(),
+                        onFocus = viewModel::onFocus,
+                        onClick = {},
+                        topBar = config.topBarLayout(),
+                        shelfLayout = config.shelfLayout().copy(scrimAlpha = 0f),
+                        dockLook = dockOverride ?: config.dockLook(),
+                        heroArt = heroArt,
+                        actions = viewModel.actions,
+                        glass = glass,
+                    )
+                }
             }
         }
         // A TV has no touch screen; the native graphics mode starts in touch mode, where nothing takes key focus.
@@ -872,21 +926,21 @@ private class DockGlassUiTestFixture : JUnit4RulesContext() {
 
     /**
      * The Expressive dock's container and the ground under it at [at], solved from the screen there at dock opacity 100 and
-     * 50 without dock glass, where the container lies over the ground at 0.85 and 0.425.
+     * 50, with dock [glass] or without, where the container lies over the ground at 0.85 and 0.425.
      */
-    fun containerAndGround(at: Offset): Pair<Color, Color> {
-        dockOverride = DockLook(opacity = 100)
+    fun containerAndGround(
+        at: Offset,
+        glass: Boolean = false,
+    ): Pair<Color, Color> {
+        dockOverride = DockLook(opacity = 100, glass = glass)
         settle()
         val full = screenAt(at)
-        dockOverride = DockLook(opacity = 50)
+        dockOverride = DockLook(opacity = 50, glass = glass)
         settle()
         val half = screenAt(at)
         val ground = channels(half, full) { h, f -> 2f * h - f }
         return channels(full, half) { f, h -> 2f * h - f + (f - h) / 0.425f } to ground
     }
-
-    /** Waits for the frost bake, which runs off the main thread, to give what [done] looks for. */
-    fun awaitBake(done: () -> Boolean) = compose.waitUntil(timeoutMillis = 5_000) { done() }
 
     /** The largest difference of one channel of [a] and [b]. */
     fun distance(

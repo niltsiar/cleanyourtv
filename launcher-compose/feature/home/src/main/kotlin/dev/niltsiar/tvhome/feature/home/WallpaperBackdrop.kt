@@ -208,7 +208,7 @@ private class PictureFade(
 }
 
 /** The picture scaled to cover the draw area and centred, as ContentScale.Crop would. */
-private fun DrawScope.drawCover(
+internal fun DrawScope.drawCover(
     image: ImageBitmap,
     alpha: Float,
 ) {

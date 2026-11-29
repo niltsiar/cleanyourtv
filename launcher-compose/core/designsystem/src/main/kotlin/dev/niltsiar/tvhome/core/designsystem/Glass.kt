@@ -43,7 +43,7 @@ public class GlassState internal constructor() {
     /** A small, blurred picture of what is behind the screen's surfaces. */
     public var frost: ImageBitmap? by mutableStateOf(null)
 
-    /** The [frost] with its saturation held down, for the dock's glass; null when the dock does not use glass. */
+    /** The [frost] with its saturation held down, for the dock's glass in [Look.Glass]; null when the dock does not use it. */
     public var dockFrost: ImageBitmap? by mutableStateOf(null)
 
     /** The mean CIE L* (0 to 100) of the [frost] under the dock: how bright the wallpaper is where the dock sits. */
@@ -146,7 +146,7 @@ private fun chromeRim(colours: TvElementColors): Brush = Brush.verticalGradient(
 
 /**
  * Draws the state's frost as it lies behind this node on screen, or with [dock] its [GlassState.dockFrost] when it has
- * one; a move of the node redraws it, nothing recomposes. [Look.Expressive] draws only the dock's [GlassState.dockFrost].
+ * one; a move of the node redraws it, nothing recomposes. [Look.Expressive] draws no frost.
  */
 public fun Modifier.glassFrost(
     glass: GlassState,
@@ -187,8 +187,12 @@ private class FrostNode(
     }
 
     override fun ContentDrawScope.draw() {
-        val dockFrost = if (dock) glass.dockFrost else null
-        val frost = if (currentLookState().look == Look.Expressive) dockFrost else dockFrost ?: glass.frost
+        val frost =
+            when {
+                currentLookState().look == Look.Expressive -> null
+                dock -> glass.dockFrost ?: glass.frost
+                else -> glass.frost
+            }
         if (frost != null && screen != IntSize.Zero) {
             drawImage(
                 image = frost,

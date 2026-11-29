@@ -106,6 +106,7 @@ import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.node.LayoutModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.platform.LocalConfiguration
@@ -513,6 +514,8 @@ public fun HomeScreen(
     }
     val reordering = { state().reorder != null }
     val backdrop = rememberCinematicBackdrop(shelfLayout, shelf = { state().shelf }, heroArt = heroArt, reordering = reordering)
+    val expressive = TvTheme.lookState.look == Look.Expressive
+    val dockBlur = rememberDockBlur(dockLook.band && dockLook.glass && expressive, backdrop)
     val cards = remember { ShelfCardsState() }
     val density = LocalDensity.current
     val lift = with(density) { dim.loweringPx.toDp() }
@@ -596,13 +599,24 @@ public fun HomeScreen(
             cinematic = backdrop,
             headerLightness = { glass.headerLightness },
         )
+        DockBlurEffect(
+            dockBlur,
+            backdrop,
+            wallpaper = { state().wallpaper },
+            layout = wallpaperLayout,
+            headerLightness = { glass.headerLightness },
+            reordering = reordering,
+            // The dock rises by the group's lowering when focus goes into the grid, and fades out on the way.
+            dockTop = dim.band.top - dim.loweringPx / LocalWindowInfo.current.containerSize.height,
+            keep = { state().dock.size + 2 },
+        )
         ChromeFrostEffect(
             glass,
             wallpaper = { state().wallpaper },
             skyIntensity = wallpaperLayout.skyIntensity,
             dock = dim.band,
             hero = dim.hero,
-            dockGlass = dockLook.band && dockLook.glass,
+            dockGlass = dockLook.band && dockLook.glass && !expressive,
         )
         // Every layer above the wallpaper draws at the fade's alpha, so none draws while the App library's panel is up.
         Box(
@@ -631,6 +645,7 @@ public fun HomeScreen(
                 dockLook,
                 dockPadding,
                 edge,
+                dockBlur,
                 shelfBottom,
                 onFocus,
                 onClick,
@@ -789,6 +804,7 @@ private fun HomeContent(
     dockLook: DockLook,
     dockPadding: DockPadding,
     edge: DockEdgeLight?,
+    blur: DockBlur?,
     shelfBottom: Dp,
     onFocus: (String) -> Unit,
     onClick: (String) -> Unit,
@@ -926,6 +942,7 @@ private fun HomeContent(
                     look = dockLook,
                     padding = dockPadding,
                     edge = edge,
+                    blur = blur,
                     shade = remember(dim) { { dim.shade.value } },
                     rowTileWidth = rowTileWidth,
                     onFocus = onFocus,
@@ -2081,6 +2098,7 @@ private fun Dock(
     look: DockLook,
     padding: DockPadding,
     edge: DockEdgeLight?,
+    blur: DockBlur?,
     shade: () -> Float,
     rowTileWidth: Dp,
     onFocus: (String) -> Unit,
@@ -2098,6 +2116,7 @@ private fun Dock(
         glass,
         look,
         edge,
+        blur,
         shade,
         modifier
             .padding(bottom = padding.underPanel)
@@ -2229,12 +2248,16 @@ internal fun Modifier.upToOffer(
         focusProperties { if (input.inputOffered.value) up = input.requester(INPUTS_FOCUS) }
     }
 
-/** The dock's panel, under a black layer of alpha [shade], or with the theme's dock_band off nothing but the room it takes. */
+/**
+ * The dock's panel, under a black layer of alpha [shade], over the blurred backdrop that [blur] draws when there is one, or
+ * with the theme's dock_band off nothing but the room it takes.
+ */
 @Composable
 private fun DockPanel(
     glass: GlassState,
     look: DockLook,
     edge: DockEdgeLight?,
+    blur: DockBlur?,
     shade: () -> Float,
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,
@@ -2248,12 +2271,13 @@ private fun DockPanel(
             glass,
             tint,
             DockShape,
-            modifier,
+            if (blur == null) modifier else modifier.onGloballyPositioned { blur.origin = it.positionInRoot() },
             edge,
             outerHairline = look.light(dark),
             gloss = gloss,
             containerAlpha = containerAlpha,
             shade = shade,
+            underlay = remember(blur) { blur?.let { { it.draw(this) } } },
             content = content,
         )
     } else {

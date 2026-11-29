@@ -26,7 +26,7 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 
 private const val BLUR_RADIUS = 2
-private const val BLUR_PASSES = 3
+internal const val BLUR_PASSES = 3
 private const val SATURATION = 1.45f
 private const val BRIGHTNESS = 1.08f
 private const val OPAQUE = 0xFF shl 24
@@ -170,20 +170,25 @@ private fun unscrimmedPixels(
     skyAlpha: Float,
 ): IntArray = IntArray(thumbnail.width * thumbnail.height).also { paint(thumbnail, sky, skyAlpha, scrim = false).readPixels(it) }
 
-/** [BLUR_PASSES] box blurs of [BLUR_RADIUS] across and down the opaque [pixels] of a [width] by [height] image, in place. */
+/**
+ * [BLUR_PASSES] box blurs of [radius] across and down the opaque [pixels] of a [width] by [height] image, in place. Each pass
+ * rounds down, or to the nearest level when [rounded], which keeps the image's brightness over many passes.
+ */
 internal fun blur(
     pixels: IntArray,
     width: Int,
     height: Int,
+    radius: Int = BLUR_RADIUS,
+    rounded: Boolean = false,
 ) {
     val scratch = IntArray(pixels.size)
     repeat(BLUR_PASSES) {
-        blurLines(pixels, scratch, lines = height, length = width, step = 1, lineStep = width)
-        blurLines(scratch, pixels, lines = width, length = height, step = width, lineStep = 1)
+        blurLines(pixels, scratch, lines = height, length = width, step = 1, lineStep = width, radius, rounded)
+        blurLines(scratch, pixels, lines = width, length = height, step = width, lineStep = 1, radius, rounded)
     }
 }
 
-/** A box blur along each of [lines] lines of [length] pixels, from [from] into [to]; the pixels past an end repeat it. */
+/** A box blur of [radius] along each of [lines] lines of [length] pixels, from [from] into [to]; the pixels past an end repeat it. */
 private fun blurLines(
     from: IntArray,
     to: IntArray,
@@ -191,15 +196,18 @@ private fun blurLines(
     length: Int,
     step: Int,
     lineStep: Int,
+    radius: Int,
+    rounded: Boolean,
 ) {
-    val span = BLUR_RADIUS * 2 + 1
+    val span = radius * 2 + 1
+    val half = if (rounded) span / 2 else 0
     for (line in 0 until lines) {
         val start = line * lineStep
         for (i in 0 until length) {
-            var r = 0
-            var g = 0
-            var b = 0
-            for (k in -BLUR_RADIUS..BLUR_RADIUS) {
+            var r = half
+            var g = half
+            var b = half
+            for (k in -radius..radius) {
                 val pixel = from[start + (i + k).coerceIn(0, length - 1) * step]
                 r += pixel shr 16 and CHANNEL
                 g += pixel shr 8 and CHANNEL
