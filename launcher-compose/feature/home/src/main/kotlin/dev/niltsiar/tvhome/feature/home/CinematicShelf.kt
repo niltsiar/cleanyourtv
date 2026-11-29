@@ -23,6 +23,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
@@ -113,12 +114,13 @@ private const val SHOW_MS = 260
 private const val HIDE_MS = 160
 
 /**
- * What a title block tells the hero scrim: [width] is how wide the block is drawn now and [shown] how much of it is visible.
- * Read them in draw and layer lambdas.
+ * What a title block tells the hero scrim and the shape-shift hero: [width] is how wide the block is drawn now and [shown] how
+ * much of it is visible. Read them in draw and layer lambdas; [width] is snapshot state, so a value derived from it follows
+ * the block once it is laid out.
  */
 @Stable
 internal class TitleExtent {
-    var width: () -> Float = { 0f }
+    var width: () -> Float by mutableStateOf({ 0f })
     var shown: () -> Float = { 1f }
 
     fun px(): Float = width() * shown()

@@ -176,26 +176,65 @@ val ShapeHeroTest by testSuite {
     test("on the owner's 1080p layout the hero is the largest square between the top bar and the blurred dock") {
         // Top bar to 76 dp, so the hero starts 100 dp (200 px) down; the dock at 734 px less the blur's 72 px reach leaves
         // 462 px. The text box ends at 520 dp (1040 px), 24 dp more is 1088 px; the right margin is 48 dp (96 px).
-        with(tv) { heroSquare(1920, dockTop = 734f, rtl = false, dockReach = 72f) } shouldBe IntRect(1362, 200, 1824, 662)
+        with(tv) { heroSquare(1920, dockTop = 734f, rtl = false, dockReach = 72f, textEnd = 1040f) } shouldBe IntRect(1362, 200, 1824, 662)
     }
 
     test("right to left the hero stands at the left margin") {
-        with(tv) { heroSquare(1920, dockTop = 734f, rtl = true, dockReach = 72f) } shouldBe IntRect(96, 200, 558, 662)
+        with(tv) { heroSquare(1920, dockTop = 734f, rtl = true, dockReach = 72f, textEnd = 1040f) } shouldBe IntRect(96, 200, 558, 662)
     }
 
     test("a lower dock without the blur keeps the 24 dp clearance and gives a larger hero") {
         // 900 px less 48 px of clearance less the 200 px top: 652 px.
-        with(tv) { heroSquare(1920, dockTop = 900f, rtl = false, dockReach = 0f) } shouldBe IntRect(1172, 200, 1824, 852)
+        with(tv) { heroSquare(1920, dockTop = 900f, rtl = false, dockReach = 0f, textEnd = 1040f) } shouldBe IntRect(1172, 200, 1824, 852)
     }
 
     test("on a larger screen the hero stops at 420 dp, centred in the height it has") {
         // 1800 - 72 - 200 = 1528 px of height, 840 px used: (1528 - 840) / 2 = 344 px above it.
-        with(tv) { heroSquare(3840, dockTop = 1800f, rtl = false, dockReach = 72f) } shouldBe IntRect(2904, 544, 3744, 1384)
+        with(tv) { heroSquare(3840, dockTop = 1800f, rtl = false, dockReach = 72f, textEnd = 1040f) } shouldBe
+            IntRect(2904, 544, 3744, 1384)
     }
 
     test("a screen with no room for 160 dp has no hero") {
         // 720p at density 2: 480 - 72 - 200 = 208 px of height, under 320 px; and no width beside the text either.
-        with(tv) { heroSquare(1280, dockTop = 480f, rtl = false, dockReach = 72f) }.shouldBeNull()
-        with(tv) { heroSquare(1280, dockTop = 900f, rtl = false, dockReach = 0f) }.shouldBeNull()
+        with(tv) { heroSquare(1280, dockTop = 480f, rtl = false, dockReach = 72f, textEnd = 1040f) }.shouldBeNull()
+        with(tv) { heroSquare(1280, dockTop = 900f, rtl = false, dockReach = 0f, textEnd = 1040f) }.shouldBeNull()
+    }
+
+    test("an app shelf cards row over the dock limits the hero's bottom to 24 dp above the row") {
+        // The row's top at 600 px less 48 px of clearance, under the dock's 852 px: 552 - 200 = 352 px.
+        with(tv) { heroSquare(1920, dockTop = 900f, rtl = false, dockReach = 0f, textEnd = 1040f, cardsTop = 600f) } shouldBe
+            IntRect(1472, 200, 1824, 552)
+    }
+
+    test("a cards row that leaves under 160 dp has no hero") {
+        // On the owner's layout a row at 450 px leaves 402 - 200 = 202 px.
+        with(tv) { heroSquare(1920, dockTop = 734f, rtl = false, dockReach = 72f, textEnd = 1040f, cardsTop = 450f) }.shouldBeNull()
+    }
+
+    test("a hero text that ends past the 480 dp box narrows the hero beside it, in both directions") {
+        // Text to 680 dp (1360 px): 1920 - 96 - 1360 - 48 = 416 px, centred in the 462 px of height, 23 px down.
+        with(tv) { heroSquare(1920, dockTop = 734f, rtl = false, dockReach = 72f, textEnd = 1360f) } shouldBe IntRect(1408, 223, 1824, 639)
+        with(tv) { heroSquare(1920, dockTop = 734f, rtl = true, dockReach = 72f, textEnd = 1360f) } shouldBe IntRect(96, 223, 512, 639)
+    }
+
+    test("the square moves with the cards row's fade, and holds while the hero fades out for want of room over the row") {
+        val rest = IntRect(1362, 200, 1824, 662)
+        var overCards: IntRect? = IntRect(1472, 200, 1824, 552)
+        var coming = true
+        val room = HeroRoom({ rest }, { overCards }, { coming }, { 0.5f })
+        // Halfway: a side of 407 px, its right edge kept at the margin.
+        room.square() shouldBe IntRect(1417, 200, 1824, 607)
+        room.fits() shouldBe true
+        overCards = null
+        room.square() shouldBe rest
+        room.fits() shouldBe false
+        coming = false
+        room.fits() shouldBe true
+    }
+
+    test("a hero text that leaves under 160 dp beside it has no hero") {
+        // Text to 740 dp (1480 px): 1920 - 96 - 1480 - 48 = 296 px.
+        with(tv) { heroSquare(1920, dockTop = 734f, rtl = false, dockReach = 72f, textEnd = 1480f) }.shouldBeNull()
+        with(tv) { heroSquare(1920, dockTop = 734f, rtl = true, dockReach = 72f, textEnd = 1480f) }.shouldBeNull()
     }
 }

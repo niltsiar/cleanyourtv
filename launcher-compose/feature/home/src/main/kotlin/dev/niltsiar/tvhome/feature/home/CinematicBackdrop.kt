@@ -27,7 +27,6 @@ import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import dev.niltsiar.tvhome.core.designsystem.TvTheme
@@ -350,8 +349,8 @@ private data class ShelfFocus(
 
 /**
  * The cinematic backdrop for [layout], or null without cinematic_home. It follows [shelf]: art is loaded with [heroArt]
- * off the main thread, and the focus moving off the dock fades it out. With [heroSquare], where the shape-shift hero goes
- * (null for no room), it has a [ShapeHero] whose art [heroShapeArt] makes, kept for [heroKeep] apps.
+ * off the main thread, and the focus moving off the dock fades it out. With [heroRoom], where the shape-shift hero goes, it
+ * has a [ShapeHero] whose art [heroShapeArt] makes, kept for [heroKeep] apps; the hero fades out while it does not fit.
  */
 @Composable
 internal fun rememberCinematicBackdrop(
@@ -359,7 +358,7 @@ internal fun rememberCinematicBackdrop(
     shelf: () -> Shelf?,
     heroArt: suspend (String) -> ImageBitmap?,
     reordering: () -> Boolean,
-    heroSquare: (() -> IntRect?)?,
+    heroRoom: HeroRoom?,
     heroShapeArt: suspend (String, Int) -> ImageBitmap?,
     heroKeep: () -> Int,
 ): CinematicBackdrop? {
@@ -379,15 +378,16 @@ internal fun rememberCinematicBackdrop(
             }
     }
     val motion = TvTheme.motion
-    val currentSquare by rememberUpdatedState(heroSquare)
+    val currentRoom by rememberUpdatedState(heroRoom)
     val currentShapeArt by rememberUpdatedState(heroShapeArt)
     val currentKeep by rememberUpdatedState(heroKeep)
-    val heroOn = heroSquare != null
+    val heroOn = heroRoom != null
     val hero =
         remember(backdrop, heroOn, motion, layout.glowSnap, bakeDispatcher) {
             if (!heroOn) return@remember null
             ShapeHero(
-                bounds = { currentSquare?.invoke() },
+                bounds = { currentRoom?.square() },
+                side = { currentRoom?.side() },
                 loadArt = { key, side -> currentShapeArt(key, side) },
                 keep = { currentKeep() },
                 morphSpec = motion.morphSpec().takeUnless { layout.glowSnap },
@@ -398,7 +398,7 @@ internal fun rememberCinematicBackdrop(
     SideEffect { backdrop.hero = hero }
     LaunchedEffect(hero) {
         if (hero == null) return@LaunchedEffect
-        snapshotFlow { currentShelf()?.key }
+        snapshotFlow { currentShelf()?.key?.takeIf { currentRoom?.fits() == true } }
             .distinctUntilChanged()
             .collectLatest { key -> if (key == null) hero.hide() else hero.show(key) }
     }

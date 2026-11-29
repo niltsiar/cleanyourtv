@@ -130,7 +130,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -519,18 +518,6 @@ public fun HomeScreen(
     val reordering = { state().reorder != null }
     val expressive = TvTheme.lookState.look == Look.Expressive
     val blurOn = dockLook.band && dockLook.glass && expressive
-    val heroSquare = rememberHeroSquare(expressive && shelfLayout.cinematic, dim, blurOn)
-    val backdrop =
-        rememberCinematicBackdrop(
-            shelfLayout,
-            shelf = { state().shelf },
-            heroArt = heroArt,
-            reordering = reordering,
-            heroSquare = heroSquare,
-            heroShapeArt = heroShapeArt,
-            heroKeep = { state().dock.size + 2 },
-        )
-    val dockBlur = rememberDockBlur(blurOn, backdrop)
     val cards = remember { ShelfCardsState() }
     val density = LocalDensity.current
     val lift = with(density) { dim.loweringPx.toDp() }
@@ -557,6 +544,26 @@ public fun HomeScreen(
     val scrimLit = { heroScrim.value.darkening > 0f && scrimWanted }
     val shelfExtent = remember { TitleExtent() }
     val bandExtent = remember { TitleExtent() }
+    val heroRoom =
+        rememberHeroRoom(
+            expressive && shelfLayout.cinematic,
+            dim,
+            blurOn,
+            textEnd = remember(shelfExtent, bandExtent) { { maxOf(shelfExtent.width(), bandExtent.width()) } },
+            cards = cards,
+            cardsComing = shelfVisible,
+        )
+    val backdrop =
+        rememberCinematicBackdrop(
+            shelfLayout,
+            shelf = { state().shelf },
+            heroArt = heroArt,
+            reordering = reordering,
+            heroRoom = heroRoom,
+            heroShapeArt = heroShapeArt,
+            heroKeep = { state().dock.size + 2 },
+        )
+    val dockBlur = rememberDockBlur(blurOn, backdrop)
     val shelfModifier =
         Modifier
             .padding(top = ContentTop, start = ScreenMargin)
@@ -1254,24 +1261,36 @@ private fun Density.dockPaddingIn(
 
 /**
  * Where the shape-shift hero goes when [on], read in the draw phase: [heroSquare] for this window, clear of the dock panel in
- * dock focus ([dim]) and, with the dock's blur ([blur]), of what the blur takes in above it. Null when off.
+ * dock focus ([dim]) and, with the dock's blur ([blur]), of what the blur takes in above it, of the hero text, [textEnd] px
+ * wide from the screen margin, and of the app shelf cards row of [cards] while [cardsComing]. Null when off.
  */
 @Composable
-private fun rememberHeroSquare(
+private fun rememberHeroRoom(
     on: Boolean,
     dim: FocusDim,
     blur: Boolean,
-): (() -> IntRect?)? {
+    textEnd: () -> Float,
+    cards: ShelfCardsState,
+    cardsComing: State<Boolean>,
+): HeroRoom? {
     if (!on) return null
     val density = LocalDensity.current
     val window = LocalWindowInfo.current.containerSize
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val square =
-        remember(density, window, rtl, blur, dim) {
-            val reach = if (blur) dockBlurReach(density.density).toFloat() else 0f
-            derivedStateOf { density.heroSquare(window.width, dim.band.top * window.height, rtl, reach) }
-        }
-    return remember(square) { { square.value } }
+    return remember(density, window, rtl, blur, dim, textEnd, cards, cardsComing) {
+        val reach = if (blur) dockBlurReach(density.density).toFloat() else 0f
+        val margin = with(density) { ScreenMargin.toPx() }
+
+        fun square(cardsTop: Float) =
+            density.heroSquare(window.width, dim.band.top * window.height, rtl, reach, margin + textEnd(), cardsTop)
+        val rest = derivedStateOf { square(Float.POSITIVE_INFINITY) }
+        val overCards =
+            derivedStateOf {
+                val top = cards.rowTop
+                if (top.isNaN()) rest.value else square(top + dim.loweringPx)
+            }
+        HeroRoom({ rest.value }, { overCards.value }, { cardsComing.value }, { cards.alpha.value })
+    }
 }
 
 @Composable

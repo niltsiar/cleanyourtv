@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsFocused
@@ -28,6 +29,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import de.infix.testBalloon.framework.core.JUnit4RulesContext
@@ -477,6 +479,65 @@ class ShapeHeroUiTestContent :
                 withClue("64 ms in the art is still mixing") { (mixed > end.size / 2) shouldBe true }
             }
 
+            val withCards = cinematic.copy(appShelf = true, appShelfSources = listOf("pkg.1"))
+
+            /** The app list with pkg.1, the app focus starts on, named [label]. */
+            fun HomeGoldenFixture.titled(label: String) = eighteenApps.map { if (it.key == "pkg.1") it.copy(label = label) else it }
+
+            /** The bounds in px of the tagged node. */
+            fun HomeGoldenFixture.pxBounds(tag: String): IntRect =
+                with(compose.density) {
+                    val bounds = compose.onNodeWithTag(tag).getBoundsInRoot()
+                    IntRect(bounds.left.roundToPx(), bounds.top.roundToPx(), bounds.right.roundToPx(), bounds.bottom.roundToPx())
+                }
+
+            fun HomeGoldenFixture.clearance() = with(compose.density) { 24.dp.roundToPx() }
+
+            test("with the app's cards row shown no hero pixel lies in the row or within 24 dp above it") {
+                showHome(withCards, heroShapeArt = { _, side -> flat(green, side) })
+                val row = (0..2).map { pxBounds("shelf:card:$it") }
+                val width = compose.onRoot().captureToImage().width
+                val limit = row.minOf { it.top } - clearance()
+                val inRow = heroPixels().filter { it / width >= limit }
+                withClue("hero pixels at or under $limit px") { inRow.size shouldBe 0 }
+            }
+
+            test("an app without cards shows the hero in the 462 px square it has without the row") {
+                showHome(withCards, heroShapeArt = { _, side -> flat(green, side) })
+                press(Key.DirectionRight)
+                val pixels = heroPixels()
+                val width = compose.onRoot().captureToImage().width
+                val xs = pixels.map { it % width }
+                val ys = pixels.map { it / width }
+                // pkg.2's shape as it draws in the square (1362, 200, 1824, 662) of a Home without the app shelf.
+                withClue("x ${xs.min()}..${xs.max()}, y ${ys.min()}..${ys.max()}") {
+                    (abs(xs.min() - 1438) <= 1 && abs(xs.max() - 1797) <= 1 && abs(ys.min() - 225) <= 1 && abs(ys.max() - 586) <= 1) shouldBe true
+                }
+            }
+
+            for (direction in listOf(LayoutDirection.Ltr, LayoutDirection.Rtl)) {
+                test("a title that runs past the text box moves the hero 24 dp clear of it, $direction") {
+                    showHome(cinematic, apps = titled(LongTitle), heroShapeArt = { _, side -> flat(green, side) }, direction = direction)
+                    val title = pxBounds("shelf:name")
+                    val width = compose.onRoot().captureToImage().width
+                    val xs = heroPixels().map { it % width }
+                    withClue("hero pixels beside a title ${title.width} px wide") { (xs.size > 10_000) shouldBe true }
+                    if (direction == LayoutDirection.Ltr) {
+                        withClue("hero from ${xs.min()} px, title to ${title.right} px") { (xs.min() >= title.right + clearance()) shouldBe true }
+                    } else {
+                        withClue("hero to ${xs.max()} px, title from ${title.left} px") { (xs.max() < title.left - clearance()) shouldBe true }
+                    }
+                }
+            }
+
+            test("a title that leaves under 160 dp hides the hero for that app, and the next app shows it") {
+                showHome(cinematic, apps = titled(LongerTitle), heroShapeArt = { _, side -> flat(green, side) })
+                val title = pxBounds("shelf:name")
+                withClue("title width ${title.width} px") { heroPixels().size shouldBe 0 }
+                press(Key.DirectionRight)
+                withClue("hero pixels on the next app") { (heroPixels().size > 10_000) shouldBe true }
+            }
+
             test("glass draws no hero") {
                 showHome(cinematic.copy(look = Look.Glass), heroShapeArt = { _, side -> flat(green, side) })
                 heroPixels().size shouldBe 0
@@ -571,6 +632,10 @@ class HomeLeafLookTestContent :
 private val TileCorner = 12.dp
 
 /** The App highlights of the other scenes: three posters, none watched. */
+/** A title about 680 dp wide in the cinematic voice, and one about 740 dp. */
+private const val LongTitle = "Wonderful Streams 2"
+private const val LongerTitle = "Wonderful Streams Box"
+
 private val ShelfItems =
     listOf(
         ShelfItem(packageName = "pkg.1", title = "Severance", kind = ShelfKind.Continue, posterUri = "content://pkg.1/1"),
@@ -662,6 +727,7 @@ private class HomeGoldenFixture : JUnit4RulesContext() {
         heroShapeArt: suspend (String, Int) -> ImageBitmap? = { _, _ -> null },
         wallpaper: ImageBitmap = picture,
         shelfItems: List<ShelfItem> = ShelfItems,
+        direction: LayoutDirection = LayoutDirection.Ltr,
         probe: @Composable () -> Unit = {},
     ) {
         val poster = ShelfPoster(bands(18, 27, listOf(Color(0xFF5A2E6E), Color(0xFFD08A3A))))
@@ -687,7 +753,7 @@ private class HomeGoldenFixture : JUnit4RulesContext() {
                 .requestFocusFromTouch()
         }
         compose.setContent {
-            CompositionLocalProvider(LocalBakeDispatcher provides Dispatchers.Unconfined) {
+            CompositionLocalProvider(LocalBakeDispatcher provides Dispatchers.Unconfined, LocalLayoutDirection provides direction) {
                 TvTheme(
                     look = look,
                     seed = { Ember },

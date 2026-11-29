@@ -55,20 +55,23 @@ private fun heroShapeOf(key: String): HeroShape = HeroShape.entries[Math.floorMo
 /**
  * Where the hero's square goes on a screen [screenWidth] px wide whose dock panel starts [dockTop] px down, or null when no
  * square of [HeroMinSide] fits. It is the largest square up to [HeroMaxSide] that stays [HeroClearance] below the top bar,
- * [HeroClearance] or the dock blur's [dockReach] (px, 0 without the blur), whichever is more, above the dock, and
- * [HeroClearance] clear of the hero text's box; [HeroEdgeMargin] from the edge away from the text ([rtl]: the left edge),
- * centred in the height it has.
+ * [HeroClearance] or the dock blur's [dockReach] (px, 0 without the blur), whichever is more, above the dock,
+ * [HeroClearance] above an app shelf cards row whose top is [cardsTop] px down, and [HeroClearance] clear of the hero text,
+ * which ends [textEnd] px from the screen's edge on its side; [HeroEdgeMargin] from the edge away from the text ([rtl]: the
+ * left edge), centred in the height it has.
  */
 internal fun Density.heroSquare(
     screenWidth: Int,
     dockTop: Float,
     rtl: Boolean,
     dockReach: Float,
+    textEnd: Float,
+    cardsTop: Float = Float.POSITIVE_INFINITY,
 ): IntRect? {
     val clearance = HeroClearance.toPx()
     val top = (TopBarTop + TopBarHeight).toPx() + clearance
-    val bottom = dockTop - maxOf(clearance, dockReach)
-    val width = screenWidth - HeroEdgeMargin.toPx() - (ScreenMargin + HeroSampleWidth).toPx() - clearance
+    val bottom = minOf(dockTop - maxOf(clearance, dockReach), cardsTop - clearance)
+    val width = screenWidth - HeroEdgeMargin.toPx() - textEnd - clearance
     val side = minOf(HeroMaxSide.toPx(), bottom - top, width).toInt()
     if (side < HeroMinSide.toPx()) return null
     val left = if (rtl) HeroEdgeMargin.roundToPx() else screenWidth - HeroEdgeMargin.roundToPx() - side
@@ -77,18 +80,53 @@ internal fun Density.heroSquare(
 }
 
 /**
+ * Where the shape-shift hero goes. [rest] is its square clear of the dock and of the hero text, null for no room;
+ * [overCards] is the square also clear of the app shelf cards row as last laid out, null when none fits over it and [rest]
+ * while no row is laid out. [cardsComing] says whether the row shows or arrives and [cardsShown] how far it has faded in.
+ * Read them in draw lambdas and snapshot flows.
+ */
+@Stable
+internal class HeroRoom(
+    private val rest: () -> IntRect?,
+    private val overCards: () -> IntRect?,
+    private val cardsComing: () -> Boolean,
+    private val cardsShown: () -> Float,
+) {
+    /** Whether the hero fits where it comes to rest; when not, it fades out and the square stays where it was. */
+    fun fits(): Boolean = rest() != null && (!cardsComing() || overCards() != null)
+
+    /** The side of the square without the cards row, the size the art is made at. */
+    fun side(): Int? = rest()?.width
+
+    /** The square drawn now: it moves from [rest] to [overCards] as the cards row fades in, and back as it fades out. */
+    fun square(): IntRect? {
+        val from = rest() ?: return null
+        val to = overCards() ?: return from
+        val shown = cardsShown()
+        if (shown <= 0f) return from
+        if (shown >= 1f) return to
+        val side = (from.width + (to.width - from.width) * shown).roundToInt()
+        val left = (from.left + (to.left - from.left) * shown).roundToInt()
+        val top = (from.top + (to.top - from.top) * shown).roundToInt()
+        return IntRect(left, top, left + side, top + side)
+    }
+}
+
+/**
  * The shape-shift hero of Expressive's cinematic Home: the focused dock app's art in one large shape, the app's own from
  * [heroShapeOf]. [show] morphs the shape on screen into the next app's on the [morphSpec] spring (a jump when null) while
  * the art cross-fades in [cinematicTween] ([fades] false: at once), and [hide] fades it out. The square comes from [bounds],
  * read in the draw phase, null for no room. Shapes and morphs stay in the unit square: [draw] writes the morph into one
  * reused path, scaled into the square, only when the quantised progress or the square changes, and fills it with the art's
- * brush, one antialiased fill, two during the cross-fade, with no clip and no layer. [loadArt] makes an app's art at the
- * square's side off the main thread; it is kept for the [keep] apps shown last, with its brush. Morphs are built on
- * [dispatcher]; one coroutine at a time may call [show] and [hide], and a new call starts from what is on screen.
+ * brush, one antialiased fill, two during the cross-fade, with no clip and no layer. [loadArt] makes an app's art at
+ * [side], the square's side at rest, off the main thread; it is kept for the [keep] apps shown last, with its brush.
+ * Morphs are built on [dispatcher]; one coroutine at a time may call [show] and [hide], and a new call starts from what is
+ * on screen.
  */
 @Stable
 internal class ShapeHero(
     private val bounds: () -> IntRect?,
+    private val side: () -> Int?,
     private val loadArt: suspend (String, Int) -> ImageBitmap?,
     private val keep: () -> Int,
     private val morphSpec: FiniteAnimationSpec<Float>?,
@@ -180,13 +218,13 @@ internal class ShapeHero(
 
     /** Focus is on the dock tile [key]: the shape morphs into its shape and its art fades in. */
     suspend fun show(key: String) {
-        val square = bounds()
-        if (square == null) {
+        val artSide = side()
+        if (artSide == null) {
             hide()
             return
         }
         val index = heroShapeOf(key).ordinal
-        val next = artOf(key, square.width)
+        val next = artOf(key, artSide)
         val target = polygon(index)
         val visible = alpha.value > 0f
         progress.stop()

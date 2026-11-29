@@ -29,6 +29,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -57,6 +58,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LocalPinnableContainer
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -155,7 +158,8 @@ internal fun shelfBand(
 
 /**
  * The cards on screen. [shown] is the shelf they show, kept while they fade out; [focused] the index of the card with focus,
- * -1 when none has it, and [alpha] their fade. Read [alpha] in layer lambdas only.
+ * -1 when none has it, and [alpha] their fade. Read [alpha] in layer and draw lambdas only. [rowTop] is the top in px of
+ * their row as laid out, before the group's lowering moves it, NaN while no row is laid out; read it in draw lambdas.
  */
 @Stable
 internal class ShelfCardsState {
@@ -163,6 +167,7 @@ internal class ShelfCardsState {
     var focused by mutableIntStateOf(-1)
     val first = FocusRequester()
     val alpha = Animatable(0f)
+    var rowTop by mutableFloatStateOf(Float.NaN)
 
     /** The item of the card with focus, null when none has it. */
     fun focusedItem(): ShelfItem? = shown?.items?.getOrNull(focused)
@@ -217,11 +222,13 @@ internal fun AppShelfCards(
     val owner = tile ?: return
     BackHandler(enabled = cards.focused >= 0) { input.focus(shown.key) }
     val dock = input.requester(shown.key)
+    DisposableEffect(cards) { onDispose { cards.rowTop = Float.NaN } }
     Box(
         Modifier
             .padding(top = shelfBottom - band.cardHeight - band.clear * 2)
             .fillMaxWidth()
             .height(band.cardHeight + band.clear * 2)
+            .onPlaced { cards.rowTop = it.positionInRoot().y }
             .graphicsLayer {
                 compositingStrategy = CompositingStrategy.ModulateAlpha
                 alpha = cards.alpha.value
