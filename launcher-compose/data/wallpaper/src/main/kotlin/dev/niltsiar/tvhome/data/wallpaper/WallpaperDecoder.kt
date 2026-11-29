@@ -3,6 +3,7 @@ package dev.niltsiar.tvhome.data.wallpaper
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.graphics.ColorSpace
 import android.util.Log
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -104,6 +105,9 @@ internal class WallpaperDecoder(
                 options.inTargetDensity = target
             }
             options.inPreferredConfig = if (trueColor) Bitmap.Config.ARGB_8888 else Bitmap.Config.RGB_565
+            // A picture with an Adobe RGB or Display P3 profile otherwise keeps it, and the GPU converts the whole screen
+            // every frame (about 90% late frames on a Mali MiTV-MOOQ1, Android 10).
+            options.inPreferredColorSpace = ColorSpace.get(ColorSpace.Named.SRGB)
             options.inMutable = dimColor != 0
             BitmapFactory.decodeFile(file.path, options)?.also { if (dimColor != 0) Canvas(it).drawColor(dimColor) }
         } catch (e: Exception) {
