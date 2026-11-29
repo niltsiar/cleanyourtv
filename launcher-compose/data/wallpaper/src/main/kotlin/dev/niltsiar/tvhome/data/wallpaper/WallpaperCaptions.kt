@@ -14,7 +14,9 @@ internal object WallpaperCaptions {
 
     fun parse(lines: List<String?>): Map<String, String> {
         val names = HashMap<String, String>()
-        for (line in lines) {
+        for ((index, read) in lines.withIndex()) {
+            // Windows editors save UTF-8 with a byte order mark, which readAllLines keeps.
+            val line = if (index == 0) read?.removePrefix("\uFEFF") else read
             if (line == null || line.isBlank() || line.trim().startsWith("#")) continue
             val tab = line.indexOf('\t')
             if (tab <= 0) continue

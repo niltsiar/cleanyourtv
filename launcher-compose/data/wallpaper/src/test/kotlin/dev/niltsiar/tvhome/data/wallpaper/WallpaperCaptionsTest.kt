@@ -5,6 +5,8 @@ import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.maps.shouldBeEmpty
 import io.kotest.matchers.maps.shouldNotContainKey
 import io.kotest.matchers.shouldBe
+import java.io.File
+import java.nio.file.Files
 
 val WallpaperCaptionsTest by testSuite {
     test("reads filename tab name") {
@@ -38,5 +40,16 @@ val WallpaperCaptionsTest by testSuite {
 
     test("missing folder has no names") {
         WallpaperCaptions.read(null).shouldBeEmpty()
+    }
+
+    test("a captions file saved with a byte order mark names its first picture") {
+        val folder = Files.createTempDirectory("captions").toFile()
+        try {
+            val bom = byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte())
+            File(folder, WallpaperCaptions.FILE_NAME).writeBytes(bom + "001.jpg\tDusk\n002.jpg\tDawn\n".toByteArray())
+            WallpaperCaptions.read(folder) shouldBe mapOf("001.jpg" to "Dusk", "002.jpg" to "Dawn")
+        } finally {
+            folder.deleteRecursively()
+        }
     }
 }
