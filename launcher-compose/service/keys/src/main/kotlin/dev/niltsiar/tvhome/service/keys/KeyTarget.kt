@@ -34,6 +34,11 @@ internal sealed interface KeyTarget {
         val packageName: String,
     ) : KeyTarget
 
+    /** `action:<intent action>`: that action, for vendor screens that close unless opened by it (TCL's picture panel). */
+    data class IntentAction(
+        val action: String,
+    ) : KeyTarget
+
     /** `input:<id>`: switch to that TV input. */
     data class Input(
         val id: String,
@@ -51,6 +56,7 @@ internal sealed interface KeyTarget {
 }
 
 private const val GUIDE_PREFIX = "guide:"
+private const val ACTION_PREFIX = "action:"
 
 /**
  * True for a "package/.Activity" target. An input id has slashes too, and ComponentName.unflattenFromString() would read
@@ -67,6 +73,13 @@ internal fun parseTarget(target: String): KeyTarget {
             .trim()
             .takeIf { it.isNotEmpty() }
             ?.let { return KeyTarget.Guide(it) }
+    }
+    if (target.startsWith(ACTION_PREFIX)) {
+        target
+            .removePrefix(ACTION_PREFIX)
+            .trim()
+            .takeIf { it.isNotEmpty() }
+            ?.let { return KeyTarget.IntentAction(it) }
     }
     inputIdOf(target)?.let { return KeyTarget.Input(it) }
     return if (isActivity(target)) KeyTarget.Activity(target) else KeyTarget.App(target)

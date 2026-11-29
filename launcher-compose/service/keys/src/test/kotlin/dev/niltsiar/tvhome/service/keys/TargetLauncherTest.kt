@@ -127,6 +127,17 @@ class TargetLauncherTestContent :
                 lastOpened.times.value.keys shouldBe setOf("com.netflix.ninja/.Main")
             }
 
+            test("an intent action target starts that action with no package") {
+                launcher().launch("action:android.settings.DISPLAY_SETTINGS")
+
+                val started = shadowOf(app).nextStartedActivity
+                started.action shouldBe "android.settings.DISPLAY_SETTINGS"
+                started.component.shouldBeNull()
+                started.`package`.shouldBeNull()
+                (started.flags and Intent.FLAG_ACTIVITY_NEW_TASK) shouldBe Intent.FLAG_ACTIVITY_NEW_TASK
+                lastOpened.times.value shouldBe (emptyMap<String, Long>())
+            }
+
             test("an activity target that started is noted under its component") {
                 installTvApp("com.netflix.ninja")
 

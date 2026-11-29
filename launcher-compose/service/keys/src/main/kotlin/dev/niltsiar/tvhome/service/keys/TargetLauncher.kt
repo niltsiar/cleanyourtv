@@ -45,6 +45,10 @@ internal class TargetLauncher(
                 )
             }
 
+            is KeyTarget.IntentAction -> {
+                start(Intent(parsed.action))
+            }
+
             is KeyTarget.Input -> {
                 val view =
                     Intent(Intent.ACTION_VIEW)

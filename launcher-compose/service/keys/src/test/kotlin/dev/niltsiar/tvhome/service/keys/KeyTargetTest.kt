@@ -23,14 +23,16 @@ val KeyTargetTest by testSuite {
         parseTarget("inputs") shouldBe KeyTarget.Inputs
         parseTarget("guide:com.vt.tv.tvcenter") shouldBe KeyTarget.Guide("com.vt.tv.tvcenter")
         parseTarget("input:$hdmi") shouldBe KeyTarget.Input(hdmi)
+        parseTarget("action:android.settings.DISPLAY_SETTINGS") shouldBe KeyTarget.IntentAction("android.settings.DISPLAY_SETTINGS")
         parseTarget("io.github.maxhayim.brightness/.QuickActivity") shouldBe
             KeyTarget.Activity("io.github.maxhayim.brightness/.QuickActivity")
         parseTarget("com.netflix.ninja") shouldBe KeyTarget.App("com.netflix.ninja")
     }
 
-    test("an empty guide or input id is a plain package") {
+    test("an empty guide input id or intent action is a plain package") {
         parseTarget("guide:") shouldBe KeyTarget.App("guide:")
         parseTarget("input: ") shouldBe KeyTarget.App("input: ")
+        parseTarget("action: ") shouldBe KeyTarget.App("action: ")
         inputIdOf("input: ").shouldBeNull()
         inputIdOf("com.netflix.ninja").shouldBeNull()
     }
