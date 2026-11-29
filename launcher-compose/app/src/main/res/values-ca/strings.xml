@@ -6,4 +6,5 @@
     <string name="not_available">No disponible en aquest televisor</string>
     <string name="no_inputs">No s\'ha trobat cap entrada</string>
     <string name="order_not_saved">No s\'ha pogut desar el nou ordre</string>
+    <string name="date_format">EEEE d MMMM</string>
 </resources>
