@@ -17,8 +17,8 @@
   <string name="library_never_opened">Hiç açılmadı</string>
   <string name="library_title_choose">Ana ekran uygulamalarını seç</string>
   <string name="library_no_usage_yet">Henüz kullanım verisi yok</string>
-  <string name="library_key_ok">Tamam</string>
-  <string name="library_key_hold_ok">Tamam\'ı basılı tut</string>
+  <string name="library_key_ok">OK</string>
+  <string name="library_key_hold_ok">OK tuşunu basılı tut</string>
   <string name="library_key_menu">Menü</string>
   <string name="library_key_options">Seçenekler</string>
   <plurals name="library_count_on_home">
