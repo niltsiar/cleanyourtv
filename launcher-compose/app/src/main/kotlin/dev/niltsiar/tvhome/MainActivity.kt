@@ -40,6 +40,7 @@ import dev.niltsiar.tvhome.service.keys.QuickPanel
 import dev.niltsiar.tvhome.service.keys.ServiceRepair
 import dev.niltsiar.tvhome.service.keys.SleepTimer
 import dev.niltsiar.tvhome.service.keys.VendorKeys
+import dev.niltsiar.tvhome.service.keys.homeResumed
 import dev.niltsiar.tvhome.service.keys.keyPressedOnHome
 import dev.niltsiar.tvhome.service.media.NowPlayingAccess
 import kotlinx.coroutines.Dispatchers
@@ -224,6 +225,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         resumed = true
+        homeResumed(true)
         // The result and a Home key press that ended the page both arrive before onResume, in either order.
         settingsResult?.let { reorder ->
             if (!homeKeyOverSettings) settingsClosing = SettingsClosing(reorder, ++settingsCloses)
@@ -260,6 +262,7 @@ class MainActivity : ComponentActivity() {
     override fun onPause() {
         super.onPause()
         resumed = false
+        homeResumed(false)
         bootOpening?.cancel()
         wakeOpening?.cancel()
         vendorKeys.release()

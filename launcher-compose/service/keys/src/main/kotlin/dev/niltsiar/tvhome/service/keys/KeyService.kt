@@ -72,6 +72,7 @@ public class KeyService : AccessibilityService() {
     private var powerOn: PowerOnHome? = null
     private var homeOpener: HomeOpener? = null
     private var stockHome: Set<String> = emptySet()
+    private var ownHome: ComponentName? = null
     private var frontPackage = ""
     private var unlockReceiver: BroadcastReceiver? = null
     private var screenOnReceiver: BroadcastReceiver? = null
@@ -91,7 +92,8 @@ public class KeyService : AccessibilityService() {
 
     /** disableSelf is how the service leaves for standby, not the user turning it off. */
     private var steppingOut = false
-    private val homeAfterKey = Runnable { openHome() }
+    private val stockHomeRedirect = StockHomeRedirect(timer, { homeInFront }) { openHome() }
+    private val homeAfterKey = Runnable { stockHomeRedirect.redirect() }
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -180,6 +182,7 @@ public class KeyService : AccessibilityService() {
         }
         stockHome = stockHomeActivities(this, config.stockHomeRedirect)
         homeOpener = HomeOpener(this, config.stockHomeRedirect, stockHome)
+        ownHome = homeComponent()
         val plan = config.powerOn
         if (plan.enabled) armPowerOnHome(plan, armedUntil, atBind)
         // The service XML subscribes to no events, so the redirects ask for window changes only when one is on.
@@ -348,6 +351,7 @@ public class KeyService : AccessibilityService() {
         screenOnReceiver = null
         disarmStandbyExit()
         timer.cancel(homeAfterKey)
+        stockHomeRedirect.cancel()
         gamepads?.stop()
         gamepads = null
         quickPanel?.close()
@@ -403,8 +407,10 @@ public class KeyService : AccessibilityService() {
         return false
     }
 
+    /** A key Home's window received. Home has the keys, so a stock_home_redirect worked: no second look. */
     internal fun keyOnHome(keyCode: Int) {
         powerOn?.onKeyDown(keyCode)
+        stockHomeRedirect.cancel()
     }
 
     private fun released(event: KeyEvent) = event.action == KeyEvent.ACTION_UP && !event.isCanceled
@@ -473,15 +479,8 @@ public class KeyService : AccessibilityService() {
     ) {
         if (type != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         // app_keys "front:" entries: only activities count, so a toast or the volume bar doesn't change the app in front.
-        if (keys.watchesFront && pkg != null && cls != null) {
-            try {
-                val window = ComponentName(pkg.toString(), cls.toString())
-                packageManager.getActivityInfo(window, 0)
-                frontPackage = window.packageName
-            } catch (e: PackageManager.NameNotFoundException) {
-                // a dialog, panel or overlay: the app under it is still in front
-            }
-        }
+        val window = if (pkg != null && cls != null) ComponentName(pkg.toString(), cls.toString()) else null
+        if (keys.watchesFront && window != null && isActivity(window)) frontPackage = window.packageName
         // power_on_home: the firmware opened Live TV by itself at power-on, before anyone pressed a key.
         if (powerOn?.redirects(pkg) == true) {
             openHome(powerOn = true)
@@ -489,8 +488,25 @@ public class KeyService : AccessibilityService() {
         }
         // stock_home_redirect: the firmware turned the stock launcher back on and its home screen came up. Any app can send this
         // event with any class name; Android sets only its package name to the sender's.
-        if (cls != null && pkg?.toString() == config.stockHomeRedirect && cls.toString() in stockHome) openHome()
+        if (stockHome.isEmpty() || window == null) return
+        val stockPackage = window.packageName == config.stockHomeRedirect
+        when {
+            stockPackage && window.className in stockHome -> stockHomeRedirect.redirect()
+
+            // A view or dialog of the stock launcher, not one of its activities: its home screen is still in front.
+            stockPackage && !isActivity(window) -> Unit
+
+            window != ownHome -> stockHomeRedirect.otherWindowCameUp()
+        }
     }
+
+    private fun isActivity(component: ComponentName): Boolean =
+        try {
+            packageManager.getActivityInfo(component, 0)
+            true
+        } catch (e: PackageManager.NameNotFoundException) {
+            false
+        }
 
     /** Unbound by Android: no UP will reach the service to cancel a hold it saw go down. */
     override fun onUnbind(intent: Intent): Boolean {

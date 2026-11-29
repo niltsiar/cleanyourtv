@@ -24,6 +24,7 @@ import dev.niltsiar.tvhome.core.config.ClockFormat
 import dev.niltsiar.tvhome.core.config.ThemeDirectory
 import dev.niltsiar.tvhome.core.config.TvConfig
 import dev.niltsiar.tvhome.core.model.LauncherIntents
+import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.nulls.shouldBeNull
@@ -461,6 +462,70 @@ class KeyServiceTestContent :
                 service.handleKey(key(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_HOME, downAt = 5_000, at = 6_500))
                 shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
                 started().shouldBeNull()
+            }
+
+            test("after a redirect the service looks again twice while the stock home keeps the screen") {
+                stockLauncherIsHome("com.stock.launcher")
+                service.start(TvConfig(stockHomeRedirect = "com.stock.launcher"))
+
+                service.handleWindow(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, "com.stock.launcher", "com.stock.launcher.HomeActivity")
+                started()?.component shouldBe home
+                // A view of the stock launcher, not one of its activities, leaves its home screen in front.
+                service.handleWindow(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, "com.stock.launcher", "android.widget.FrameLayout")
+                // Home's own window coming up is not a reason to stop looking either: only onResume says it is in front.
+                service.handleWindow(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, app.packageName, home.className)
+                idleFor(REDIRECT_RECHECK_MS)
+                started()?.component shouldBe home
+                idleFor(REDIRECT_RECHECK_MS)
+                started()?.component shouldBe home
+                idleFor(REDIRECT_RECHECK_MS * 3)
+                started().shouldBeNull()
+            }
+
+            test("a short home press over the stock home looks again after the redirect") {
+                stockLauncherIsHome("com.stock.launcher")
+                service.start(TvConfig(stockHomeRedirect = "com.stock.launcher"))
+
+                service.handleKey(key(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_HOME))
+                service.handleKey(key(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_HOME, at = 1_120))
+                idleFor(HOME_KEY_DELAY_MS)
+                started()?.component shouldBe home
+                idleFor(REDIRECT_RECHECK_MS)
+                started()?.component shouldBe home
+            }
+
+            test("no second look once home is in front, another window came up or a key reached home") {
+                stockLauncherIsHome("com.stock.launcher")
+                service.start(TvConfig(stockHomeRedirect = "com.stock.launcher"))
+
+                fun redirect() {
+                    service.handleWindow(
+                        AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED,
+                        "com.stock.launcher",
+                        "com.stock.launcher.HomeActivity",
+                    )
+                    started()?.component shouldBe home
+                }
+
+                try {
+                    redirect()
+                    homeResumed(true)
+                    idleFor(REDIRECT_RECHECK_MS)
+                    withClue("home in front") { started().shouldBeNull() }
+                    homeResumed(false)
+
+                    redirect()
+                    service.handleWindow(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, "com.netflix.ninja", "com.netflix.ninja.Main")
+                    idleFor(REDIRECT_RECHECK_MS * 3)
+                    withClue("another app came up") { started().shouldBeNull() }
+
+                    redirect()
+                    service.keyOnHome(KeyEvent.KEYCODE_DPAD_DOWN)
+                    idleFor(REDIRECT_RECHECK_MS * 3)
+                    withClue("a key reached home") { started().shouldBeNull() }
+                } finally {
+                    homeResumed(false)
+                }
             }
 
             test("home long press home takes the home key and opens the launcher on the up") {
