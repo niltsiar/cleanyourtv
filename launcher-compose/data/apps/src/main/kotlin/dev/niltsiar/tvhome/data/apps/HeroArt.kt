@@ -3,7 +3,6 @@ package dev.niltsiar.tvhome.data.apps
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.PorterDuff
 import android.graphics.drawable.Drawable
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -58,9 +57,8 @@ internal fun coverSquare(
 
 /**
  * An app's [art] for the shape-shift hero, in a square [side] px across, filtered, as a HARDWARE bitmap the GPU holds:
- * side x side x 4 bytes. A banner lies whole in the [box] its width-to-height ratio gets, on its [borderFill], which fills
- * the rest of the square and shows through its clear pixels; an icon covers the square ([coverSquare]). Call it off the
- * main thread.
+ * side x side x 4 bytes. A banner lies whole in the [box] its width-to-height ratio gets, on the fill [fillAround] makes,
+ * which shows through its clear pixels; an icon covers the square ([coverSquare]). Call it off the main thread.
  */
 internal fun shapeArtFrom(
     art: Drawable,
@@ -75,7 +73,10 @@ internal fun shapeArtFrom(
         val inside = box(width / height.toFloat())
         art.setBounds(inside.left, inside.top, inside.right, inside.bottom)
         art.draw(canvas)
-        canvas.drawColor(borderFill(border(soft, inside)), PorterDuff.Mode.DST_OVER)
+        val pixels = IntArray(side * side)
+        soft.getPixels(pixels, 0, side, 0, 0, side, side)
+        fillAround(pixels, side, inside)
+        soft.setPixels(pixels, 0, side, 0, 0, side, side)
     } else {
         val cover = coverSquare(width, height, side)
         art.setBounds(cover.left, cover.top, cover.right, cover.bottom)
@@ -87,23 +88,99 @@ internal fun shapeArtFrom(
     return hardware.asImageBitmap()
 }
 
-/** The outermost rows and columns of [box] in [bitmap]. */
-private fun border(
-    bitmap: Bitmap,
+/**
+ * Lays the banner in [box] of the square [pixels] ([side] px across, ARGB, not premultiplied) over a fill, so every pixel
+ * is opaque. Next to the box the fill repeats the banner's edge pixels outwards, so no step shows at its edge, and it eases
+ * to [borderFill] by the square's edge, so a photo's edge does not streak to the shape's rim.
+ */
+internal fun fillAround(
+    pixels: IntArray,
+    side: Int,
     box: IntRect,
-): IntArray {
-    val w = box.width
-    val h = box.height
-    val pixels = IntArray(2 * w + 2 * h)
-    bitmap.getPixels(pixels, 0, w, box.left, box.top, w, 1)
-    bitmap.getPixels(pixels, w, w, box.left, box.bottom - 1, w, 1)
-    bitmap.getPixels(pixels, 2 * w, 1, box.left, box.top, 1, h)
-    bitmap.getPixels(pixels, 2 * w + h, 1, box.right - 1, box.top, 1, h)
-    return pixels
+) {
+    val top = IntArray(box.width) { pixels[box.top * side + box.left + it] }
+    val bottom = IntArray(box.width) { pixels[(box.bottom - 1) * side + box.left + it] }
+    val left = IntArray(box.height) { pixels[(box.top + it) * side + box.left] }
+    val right = IntArray(box.height) { pixels[(box.top + it) * side + box.right - 1] }
+    val mean = borderFill(top + bottom + left + right)
+    for (edge in listOf(top, bottom, left, right)) makeOpaque(edge, mean)
+    val lastX = box.right - 1
+    val lastY = box.bottom - 1
+    for (y in 0 until side) {
+        val dy = max(box.top - y, y - lastY)
+        val v = if (dy > 0) dy / (if (y < box.top) box.top else side - 1 - lastY).toFloat() else 0f
+        for (x in 0 until side) {
+            val dx = max(box.left - x, x - lastX)
+            val u = if (dx > 0) dx / (if (x < box.left) box.left else side - 1 - lastX).toFloat() else 0f
+            val i = (y - box.top).coerceIn(0, box.height - 1)
+            val j = (x - box.left).coerceIn(0, box.width - 1)
+            val row = if (y <= box.top + (box.height - 1) / 2) top else bottom
+            val column = if (x <= box.left + (box.width - 1) / 2) left else right
+            val edge =
+                when {
+                    dx > 0 && dy > 0 -> mix(column[i], row[j], dy / (dx + dy).toFloat())
+
+                    dy > 0 -> row[j]
+
+                    dx > 0 -> column[i]
+
+                    // Inside the box, behind the banner's clear pixels, the edge of the nearest side.
+                    min(x - box.left, lastX - x) <= min(y - box.top, lastY - y) -> column[i]
+
+                    else -> row[j]
+                }
+            val t = max(u, v)
+            val index = y * side + x
+            pixels[index] = over(pixels[index], mix(edge, mean, t * t * (3 - 2 * t)))
+        }
+    }
+}
+
+/** Each clear or partly clear pixel of [edge] laid over its nearest opaque one along the edge, or over [mean] when it has none. */
+private fun makeOpaque(
+    edge: IntArray,
+    mean: Int,
+) {
+    val nearest = IntArray(edge.size) { -1 }
+    var last = -1
+    for (k in edge.indices) {
+        if (edge[k] ushr 24 == 0xFF) last = k
+        nearest[k] = last
+    }
+    last = -1
+    for (k in edge.indices.reversed()) {
+        if (edge[k] ushr 24 == 0xFF) last = k
+        if (last >= 0 && (nearest[k] < 0 || last - k < k - nearest[k])) nearest[k] = last
+    }
+    for (k in edge.indices) edge[k] = over(edge[k], if (nearest[k] >= 0) edge[nearest[k]] else mean)
+}
+
+/** [from] moved [t] of the way to [to], per channel, opaque. */
+private fun mix(
+    from: Int,
+    to: Int,
+    t: Float,
+): Int {
+    fun channel(shift: Int): Int {
+        val a = (from shr shift) and 0xFF
+        return (a + (((to shr shift) and 0xFF) - a) * t).roundToInt()
+    }
+    return opaque(channel(16), channel(8), channel(0))
+}
+
+/** [p] (ARGB, not premultiplied) laid over the opaque [under]. */
+private fun over(
+    p: Int,
+    under: Int,
+): Int {
+    val a = p ushr 24
+
+    fun channel(shift: Int) = (((p shr shift) and 0xFF) * a + ((under shr shift) and 0xFF) * (255 - a) + 127) / 255
+    return opaque(channel(16), channel(8), channel(0))
 }
 
 /**
- * The opaque colour round a banner in the shape: the mean of its [border] pixels (ARGB, not premultiplied), each weighed
+ * The opaque colour the fill round a banner eases to: the mean of its [border] pixels (ARGB, not premultiplied), each weighed
  * by its alpha, so clear corners do not darken it. A border that is all clear gives black, as a tile shows behind clear art.
  */
 internal fun borderFill(border: IntArray): Int {

@@ -1,7 +1,9 @@
 package dev.niltsiar.tvhome.data.apps
 
 import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.PorterDuff
 import android.graphics.drawable.BitmapDrawable
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.unit.IntRect
@@ -10,8 +12,10 @@ import de.infix.testBalloon.framework.core.testSuite
 import de.infix.testBalloon.integration.robolectric.RobolectricTestSuiteContent
 import de.infix.testBalloon.integration.robolectric.robolectric
 import de.infix.testBalloon.integration.robolectric.robolectricTestSuite
+import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.shouldBe
 import org.robolectric.RuntimeEnvironment
+import kotlin.math.abs
 
 val ShapeArtTest by testSuite {
     test("the fill is the colour of a flat border") {
@@ -28,6 +32,74 @@ val ShapeArtTest by testSuite {
 
     test("a border that is all clear fills with black, as a tile shows behind clear art") {
         borderFill(IntArray(40)) shouldBe 0xFF000000.toInt()
+    }
+
+    // A 200 px square with a 160 x 90 banner at (20, 40): the fill reaches 20 px left and right, 40 px above, 70 below.
+    val side = 200
+    val box = IntRect(20, 40, 180, 130)
+
+    /** The square with a banner in [box] whose pixel at ([x], [y]) inside it is [colour], clear round it. */
+    fun square(colour: (x: Int, y: Int) -> Int): IntArray =
+        IntArray(side * side) { i ->
+            val x = i % side - box.left
+            val y = i / side - box.top
+            if (x in 0 until box.width && y in 0 until box.height) colour(x, y) else 0
+        }
+
+    fun grey(level: Int): Int = (0xFF shl 24) or (level shl 16) or (level shl 8) or level
+
+    fun step(
+        a: Int,
+        b: Int,
+    ): Int = listOf(16, 8, 0).maxOf { abs(((a shr it) and 0xFF) - ((b shr it) and 0xFF)) }
+
+    // A horizontal ramp from black to white, and a diagonal one from black at the top left to light grey at the bottom
+    // right, as Plezy's banner has; the second also has clear corner pixels, as a rounded banner does.
+    val gradients =
+        mapOf(
+            "horizontal" to { x: Int, _: Int -> grey(x * 255 / 159) },
+            "diagonal, clear corners" to { x: Int, y: Int ->
+                val corner = (x == 0 || x == 159) && (y == 0 || y == 89)
+                if (corner) 0 else grey((x + y) * 200 / 248)
+            },
+        )
+
+    for ((name, banner) in gradients) {
+        test("the fill next to a $name gradient banner continues its edge, a step of at most 2 levels") {
+            val pixels = square(banner)
+            fillAround(pixels, side, box)
+
+            val pairs =
+                (box.left until box.right).flatMap { x ->
+                    listOf(
+                        x to box.top to (x to box.top - 1),
+                        x to box.bottom - 1 to (x to box.bottom),
+                    )
+                } +
+                    (box.top until box.bottom).flatMap { y ->
+                        listOf(
+                            box.left to y to (box.left - 1 to y),
+                            box.right - 1 to y to (box.right to y),
+                        )
+                    }
+            val worst = pairs.maxOf { (edge, out) -> step(pixels[edge.second * side + edge.first], pixels[out.second * side + out.first]) }
+
+            worst shouldBeLessThanOrEqual 2
+            pixels.all { it ushr 24 == 0xFF } shouldBe true
+        }
+
+        test("far from a $name gradient banner, at the square's edge, the fill is the mean of its border") {
+            val before = square(banner)
+            val border =
+                (box.left until box.right).flatMap { x -> listOf(before[box.top * side + x], before[(box.bottom - 1) * side + x]) } +
+                    (box.top until box.bottom).flatMap { y -> listOf(before[y * side + box.left], before[y * side + box.right - 1]) }
+            val mean = borderFill(border.toIntArray())
+            val pixels = before.copyOf()
+            fillAround(pixels, side, box)
+
+            val rim = (0 until side).flatMap { i -> listOf(i to 0, i to side - 1, 0 to i, side - 1 to i) }
+            rim.maxOf { (x, y) -> step(pixels[y * side + x], mean) } shouldBeLessThanOrEqual 2
+        }
     }
 
     robolectricTestSuite<ShapeArtTestContent>("sdk 31", testConfig = TestConfig.robolectric { sdk = 31 })
@@ -81,6 +153,22 @@ class ShapeArtTestContent :
                     "the square's corner" to red,
                     "under the banner" to red,
                 )
+        }
+
+        test("a banner with a flat border looks as it did on one flat fill, within 1 level") {
+            val flat = Bitmap.createBitmap(200, 200, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(flat)
+            banner().apply { setBounds(20, 40, 180, 130) }.draw(canvas)
+            canvas.drawColor(red, PorterDuff.Mode.DST_OVER)
+            val art = pixels(shapeArtFrom(banner(), 200) { IntRect(20, 40, 180, 130) })
+
+            val worst =
+                (0 until 200 * 200).maxOf { i ->
+                    val a = art.getPixel(i % 200, i / 200)
+                    val b = flat.getPixel(i % 200, i / 200)
+                    listOf(24, 16, 8, 0).maxOf { abs(((a shr it) and 0xFF) - ((b shr it) and 0xFF)) }
+                }
+            worst shouldBeLessThanOrEqual 1
         }
 
         test("an icon still covers the square, with no fill") {
