@@ -5,6 +5,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.runtime.setValue
 import dev.niltsiar.tvhome.core.config.TvConfig
 import dev.niltsiar.tvhome.core.model.AppEntry
@@ -186,6 +187,14 @@ internal class HomeInteraction(
         }
     }
 
+    /** The dock tiles whose shelf had cards when last read. */
+    private val hadCards = mutableStateSetOf<String>()
+
+    /** The focused dock tile while it holds focus before its shelf is read, when the last read found cards: they will likely come. */
+    val cardsExpected: String? by derivedStateOf {
+        focusedKey?.takeIf { it in hadCards && held?.tile?.key != it && shelfTile(it) != null }
+    }
+
     /** The items read per package, for the app_shelf_sources in [cachedSources]. Home coming to the front drops them. */
     private val shelfCache = HashMap<String, List<ShelfItem>>()
     private var cachedSources: List<String>? = null
@@ -238,6 +247,7 @@ internal class HomeInteraction(
         val pkg = tile.packageName
         val items = if (ticks(current, pkg)) shelfCache.getOrPut(pkg) { sources.shelfItems(pkg) } else emptyList()
         held = ReadShelf(tile, items)
+        if (items.isEmpty()) hadCards -= tile.key else hadCards += tile.key
     }
 
     /** What the app of [playingPackage] plays now, null for nothing to show. */

@@ -17,6 +17,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.test.TestScope
@@ -38,7 +39,10 @@ val AppShelfPresenterTest by testSuite(testConfig = TestConfig.testScope(isEnabl
             val events = Channel<HomeEvent>(Channel.UNLIMITED)
             val effects = mutableListOf<HomeEffect>()
             val reads = mutableListOf<String>()
-            val published = mapOf("pkg.2" to listOf(item("Severance"), item("Andor")), "pkg.3" to emptyList())
+
+            /** Every state the presenter emits, in order. */
+            val states = mutableListOf<HomeUiState>()
+            val published = mutableMapOf("pkg.2" to listOf(item("Severance"), item("Andor")), "pkg.3" to emptyList())
             val config = MutableStateFlow(SixColumns.copy(appShelf = true, appShelfSources = listOf("pkg.2", "pkg.3/history", "pkg.8")))
 
             /** The session each package has, made on its first read; [sessionReads] lists the packages read. */
@@ -65,7 +69,7 @@ val AppShelfPresenterTest by testSuite(testConfig = TestConfig.testScope(isEnabl
                         homePresenter(events.receiveAsFlow(), sources, config, { effects += it }, Locale.ENGLISH, "EEEE d MMMM")
                     }
                 if (room) events.trySend(HomeEvent.ShelfRoom(true))
-                return flow.stateIn(backgroundScope, SharingStarted.Eagerly, HomeUiState()).also { runCurrent() }
+                return flow.onEach { states += it }.stateIn(backgroundScope, SharingStarted.Eagerly, HomeUiState()).also { runCurrent() }
             }
 
             suspend fun TestScope.send(event: HomeEvent) {
@@ -209,6 +213,49 @@ val AppShelfPresenterTest by testSuite(testConfig = TestConfig.testScope(isEnabl
 
                 reads shouldBe listOf("pkg.2", "pkg.3", "pkg.2")
                 home.value.appShelf shouldBe AppShelf("pkg.2", published.getValue("pkg.2"))
+            }
+        }
+
+        test("a dock tile whose last read found cards expects them from the first state it has focus in, until the read") {
+            with(it.testScope) {
+                val home = home()
+                focus("pkg.2")
+                pass(SHELF_HOLD_MS)
+                focus("pkg.3")
+                home.value.cardsExpected.shouldBeNull()
+                pass(SHELF_HOLD_MS)
+
+                states.clear()
+                focus("pkg.2")
+                states.filter { it.focusedKey == "pkg.2" }.map { it.cardsExpected }.distinct() shouldBe listOf("pkg.2")
+                pass(SHELF_HOLD_MS - 1)
+                home.value.cardsExpected shouldBe "pkg.2"
+                home.value.appShelf.shouldBeNull()
+
+                pass(1)
+                home.value.cardsExpected.shouldBeNull()
+                home.value.appShelf shouldBe AppShelf("pkg.2", published.getValue("pkg.2"))
+
+                focus("pkg.3")
+                home.value.cardsExpected.shouldBeNull()
+            }
+        }
+
+        test("a dock tile whose cards were gone at its last read expects none") {
+            with(it.testScope) {
+                val home = home()
+                focus("pkg.2")
+                pass(SHELF_HOLD_MS)
+                published["pkg.2"] = emptyList()
+                send(HomeEvent.Stopped)
+                send(HomeEvent.Started)
+                home.value.appShelf.shouldBeNull()
+
+                focus("pkg.3")
+                pass(SHELF_HOLD_MS)
+                focus("pkg.2")
+
+                home.value.cardsExpected.shouldBeNull()
             }
         }
 

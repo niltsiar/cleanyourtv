@@ -394,15 +394,15 @@ class ShapeHeroUiTestContent :
                         .roundToPx()
                 }
 
-            /** The pixels above the dock whose green or blue stands well above their red: the hero's art. */
-            fun HomeGoldenFixture.heroPixels(): Set<Int> {
+            /** The pixels above the dock whose green or blue stands [least] above their red: the hero's art. */
+            fun HomeGoldenFixture.heroPixels(least: Float = 0.4f): Set<Int> {
                 val screen = compose.onRoot().captureToImage().toPixelMap()
                 val top = dockTop()
                 return buildSet {
                     for (y in 0 until top) {
                         for (x in 0 until screen.width) {
                             val c = screen[x, y]
-                            if (maxOf(c.green, c.blue) - c.red > 0.4f) add(y * screen.width + x)
+                            if (maxOf(c.green, c.blue) - c.red > least) add(y * screen.width + x)
                         }
                     }
                 }
@@ -553,6 +553,36 @@ class ShapeHeroUiTestContent :
                     ) shouldBe
                         true
                 }
+            }
+
+            fun HomeGoldenFixture.cardsUp() = compose.onAllNodesWithTag("shelf:card:0").fetchSemanticsNodes().isNotEmpty()
+
+            test("on a dock app whose cards left the hero no room when last read, the hero fades out in its shape before the cards come") {
+                showHome(withCards, heroShapeArt = { _, side, _ -> flat(green, side) })
+                withClue("hero pixels with pkg.1's cards up") { heroPixels().size shouldBe 0 }
+                press(Key.DirectionRight)
+                val second = heroPixels(least = 0.1f)
+                withClue("hero pixels on pkg.2") { (second.size > 10_000) shouldBe true }
+
+                compose.onRoot().performKeyInput { pressKey(Key.DirectionLeft) }
+                compose.mainClock.advanceTimeBy(96)
+                val moved = apart(heroPixels(least = 0.1f), second)
+                withClue("$moved px apart from pkg.2's shape while it fades") { (moved < 200) shouldBe true }
+                compose.mainClock.advanceTimeBy(SHELF_HOLD_MS - 196)
+
+                withClue("pkg.1's cards up") { cardsUp() shouldBe false }
+                withClue("hero pixels before pkg.1's cards come") { heroPixels().size shouldBe 0 }
+            }
+
+            test("the next app's hero waits until a cards row that left it no room has faded out") {
+                showHome(withCards, heroShapeArt = { _, side, _ -> flat(green, side) })
+                compose.onRoot().performKeyInput { pressKey(Key.DirectionRight) }
+                compose.mainClock.advanceTimeBy(176)
+
+                withClue("pkg.1's cards fading out") { cardsUp() shouldBe true }
+                withClue("faint hero pixels under the fading row") { heroPixels(least = 0.15f).size shouldBe 0 }
+                settle()
+                withClue("hero pixels once the row is gone") { (heroPixels().size > 10_000) shouldBe true }
             }
 
             for (direction in listOf(LayoutDirection.Ltr, LayoutDirection.Rtl)) {

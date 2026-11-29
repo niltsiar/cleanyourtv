@@ -43,6 +43,7 @@ import java.util.Locale
  * [awaitingApps] is true until the first app list arrives: the dock is empty then, and focus waits for it.
  * [opening] is the app a press on its tile is opening while Home still shows (press_feedback), null otherwise.
  * [appShelf] is the app shelf of the focused dock tile (app_shelf), null while it has none or has not held focus long enough.
+ * [cardsExpected] is the focused dock tile while it holds focus before its shelf is read again, when the last read found cards.
  * [inputTiles] is what each input tile shows now, by key, apart from the app list so a change ends no session; [focusedInput] is
  * the focused tile's when it is an input tile, whose line then says its state and never when Home last opened it.
  * [inputMenu] is the small menu a held OK on an Inputs row opened over the list (input_tiles), null while none is.
@@ -80,6 +81,7 @@ public data class HomeUiState(
     val awaitingApps: Boolean = false,
     val opening: Opening? = null,
     val appShelf: AppShelf? = null,
+    val cardsExpected: String? = null,
     val inputTiles: Map<String, InputTileLive> = emptyMap(),
     val focusedInput: InputTileLive? = null,
     val inputMenu: InputPinMenu? = null,
@@ -458,6 +460,7 @@ internal fun homeUiState(
     awaitingApps: Boolean = false,
     opening: Opening? = null,
     appShelf: AppShelf? = null,
+    cardsExpected: String? = null,
     inputTiles: Map<String, InputTileLive> = emptyMap(),
     inputMenu: InputPinMenu? = null,
     sleepStep: Int = 0,
@@ -501,6 +504,7 @@ internal fun homeUiState(
         awaitingApps = awaitingApps,
         opening = opening,
         appShelf = appShelf,
+        cardsExpected = cardsExpected,
         inputTiles = inputTiles,
         focusedInput = focusedInput,
         inputMenu = inputMenu,

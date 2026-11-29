@@ -189,6 +189,7 @@ internal fun homePresenter(
         awaitingApps = interaction.awaitingApps,
         opening = remember(launch) { launch?.let { Opening(it.label, it.says) } },
         appShelf = interaction.appShelf,
+        cardsExpected = interaction.cardsExpected,
         inputTiles = inputTiles,
         inputMenu = interaction.inputMenu,
         sleepStep = sleepStep,

@@ -85,8 +85,8 @@ internal fun Density.heroSquare(
 /**
  * Where the shape-shift hero goes. [rest] is its square clear of the dock and of the hero text, null for no room;
  * [overCards] is the square also clear of the app shelf cards row as last laid out, null when none fits over it and [rest]
- * while no row is laid out. [cardsComing] says whether the row shows or arrives and [cardsShown] how far it has faded in.
- * Read them in draw lambdas and snapshot flows.
+ * before a row is laid out. [cardsComing] says whether the row shows, arrives or is expected, and [cardsShown] how far it
+ * has faded in. Read them in draw lambdas and snapshot flows.
  */
 @Stable
 internal class HeroRoom(
@@ -95,8 +95,11 @@ internal class HeroRoom(
     private val cardsComing: () -> Boolean,
     private val cardsShown: () -> Float,
 ) {
-    /** Whether the hero fits where it comes to rest; when not, it fades out and the square stays where it was. */
-    fun fits(): Boolean = rest() != null && (!cardsComing() || overCards() != null)
+    /**
+     * Whether the hero fits where it comes to rest; when not, it fades out and the square stays where it was. Beside a row
+     * that leaves it no room it shows only once the row has faded out, so it never draws under the row.
+     */
+    fun fits(): Boolean = rest() != null && (overCards() != null || (!cardsComing() && cardsShown() <= 0f))
 
     /** The side of the square without the cards row, the size the art is made at. */
     fun side(): Int? = rest()?.width

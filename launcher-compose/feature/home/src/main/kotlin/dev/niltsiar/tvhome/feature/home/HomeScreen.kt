@@ -552,7 +552,10 @@ public fun HomeScreen(
             blurOn,
             textEnd = remember(shelfExtent, bandExtent) { { maxOf(shelfExtent.width(), bandExtent.width()) } },
             cards = cards,
-            cardsComing = shelfVisible,
+            cardsComing =
+                remember(shelfVisible) {
+                    derivedStateOf { shelfVisible.value || currentState.value().cardsExpected != null }
+                },
         )
     val backdrop =
         rememberCinematicBackdrop(
@@ -1263,7 +1266,8 @@ private fun Density.dockPaddingIn(
 /**
  * Where the shape-shift hero goes when [on], read in the draw phase: [heroSquare] for this window, clear of the dock panel in
  * dock focus ([dim]) and, with the dock's blur ([blur]), of what the blur takes in above it, of the hero text, [textEnd] px
- * wide from the screen margin, and of the app shelf cards row of [cards] while [cardsComing]. Null when off.
+ * wide from the screen margin, and of the app shelf cards row of [cards] while [cardsComing] (shown, arriving or expected).
+ * Null when off.
  */
 @Composable
 private fun rememberHeroRoom(

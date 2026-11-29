@@ -159,7 +159,7 @@ internal fun shelfBand(
 /**
  * The cards on screen. [shown] is the shelf they show, kept while they fade out; [focused] the index of the card with focus,
  * -1 when none has it, and [alpha] their fade. Read [alpha] in layer and draw lambdas only. [rowTop] is the top in px of
- * their row as laid out, before the group's lowering moves it, NaN while no row is laid out; read it in draw lambdas.
+ * their row as last laid out, before the group's lowering moves it, NaN until a row is laid out; read it in draw lambdas.
  */
 @Stable
 internal class ShelfCardsState {
@@ -222,7 +222,6 @@ internal fun AppShelfCards(
     val owner = tile ?: return
     BackHandler(enabled = cards.focused >= 0) { input.focus(shown.key) }
     val dock = input.requester(shown.key)
-    DisposableEffect(cards) { onDispose { cards.rowTop = Float.NaN } }
     Box(
         Modifier
             .padding(top = shelfBottom - band.cardHeight - band.clear * 2)

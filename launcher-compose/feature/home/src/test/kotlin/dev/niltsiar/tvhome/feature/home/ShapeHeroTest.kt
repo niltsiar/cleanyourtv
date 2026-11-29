@@ -220,11 +220,12 @@ val ShapeHeroTest by testSuite {
         with(tv) { heroSquare(1920, dockTop = 734f, rtl = true, dockReach = 72f, textEnd = 1360f) } shouldBe IntRect(96, 223, 512, 639)
     }
 
-    test("the square moves with the cards row's fade, and holds while the hero fades out for want of room over the row") {
+    test("the square moves with the cards row's fade, and without room over the row it holds and waits for the row to go") {
         val rest = IntRect(1362, 200, 1824, 662)
         var overCards: IntRect? = IntRect(1472, 200, 1824, 552)
         var coming = true
-        val room = HeroRoom({ rest }, { overCards }, { coming }, { 0.5f })
+        var shown = 0.5f
+        val room = HeroRoom({ rest }, { overCards }, { coming }, { shown })
         // Halfway: a side of 407 px, its right edge kept at the margin.
         room.square() shouldBe IntRect(1417, 200, 1824, 607)
         room.fits() shouldBe true
@@ -232,6 +233,8 @@ val ShapeHeroTest by testSuite {
         room.square() shouldBe rest
         room.fits() shouldBe false
         coming = false
+        room.fits() shouldBe false
+        shown = 0f
         room.fits() shouldBe true
     }
 
