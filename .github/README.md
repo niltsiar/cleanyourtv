@@ -57,8 +57,9 @@ it starts on.
 Look:
 
 - **Style.** Glass is TV Home's own design, and the default. Expressive is a Material 3 Expressive design, with rounder
-  type and colours that grow from the wallpaper, the sky or the time of day, and a see-through dock that shows the
-  backdrop behind it blurred. While Style is Expressive, the Focused tile row picks the shape of the tile that has focus:
+  type and colours that grow from the wallpaper, the sky or the time of day, a see-through dock that shows the
+  backdrop behind it blurred, and on the cinematic Home the focused app's art in a large shape that morphs into the next
+  app's. While Style is Expressive, the Focused tile row picks the shape of the tile that has focus:
   Capsule rounds its corners to half its height, and Cinch is a band whose sides dip in.
 
 Home layout:

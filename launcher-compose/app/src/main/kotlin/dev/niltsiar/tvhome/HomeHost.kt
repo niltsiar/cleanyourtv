@@ -125,6 +125,7 @@ internal fun HomeHost(
         shelfLayout = shelfLayout,
         dockLook = dockLook,
         heroArt = graph.homeSources.heroArt,
+        heroShapeArt = graph.homeSources.heroShapeArt,
         onOpenSettings = viewModel::onOpenSettings,
         onOpenNetwork = viewModel::onOpenNetwork,
         onOpenWifiSettings = viewModel::onOpenWifiSettings,

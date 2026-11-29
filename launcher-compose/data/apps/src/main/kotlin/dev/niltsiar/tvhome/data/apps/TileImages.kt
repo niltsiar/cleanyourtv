@@ -89,20 +89,30 @@ internal class TileImages(
         icon: () -> Drawable?,
     ): Drawable? = banner(activity) ?: icon()
 
+    /** The art the shape-shift hero shows large: the tile's banner at the largest density the app ships, else its icon. */
+    fun largestArtwork(
+        activity: ActivityInfo,
+        icon: () -> Drawable?,
+    ): Drawable? = banner(activity, DisplayMetrics.DENSITY_XXXHIGH) ?: icon()
+
     private fun reduced(art: Drawable): IntArray {
         val pixels = IntArray(VIVID_SIDE * VIVID_SIDE)
         art.toBitmap(VIVID_SIDE, VIVID_SIDE, Bitmap.Config.ARGB_8888).getPixels(pixels, 0, VIVID_SIDE, 0, 0, VIVID_SIDE, VIVID_SIDE)
         return pixels
     }
 
-    private fun banner(activity: ActivityInfo): Drawable? {
+    /** The banner at [least] density or the screen's, whichever is higher; null when the app has none or it is not banner shaped. */
+    private fun banner(
+        activity: ActivityInfo,
+        least: Int = DisplayMetrics.DENSITY_XHIGH,
+    ): Drawable? {
         val pm = context.packageManager
         val id = activity.banner.takeIf { it != 0 } ?: activity.applicationInfo.banner
         var banner: Drawable? = null
         if (id != 0) {
             try {
                 // At least xhdpi detail, rather than downsampling artwork before the focus zoom.
-                val density = max(DisplayMetrics.DENSITY_XHIGH, context.resources.displayMetrics.densityDpi)
+                val density = max(least, context.resources.displayMetrics.densityDpi)
                 banner = pm.getResourcesForApplication(activity.applicationInfo).getDrawableForDensity(id, density, null)
             } catch (_: PackageManager.NameNotFoundException) {
             } catch (_: Resources.NotFoundException) {

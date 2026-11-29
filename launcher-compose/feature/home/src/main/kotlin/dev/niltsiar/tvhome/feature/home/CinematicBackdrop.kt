@@ -6,6 +6,7 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,8 +27,10 @@ import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
+import dev.niltsiar.tvhome.core.designsystem.TvTheme
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.collectLatest
@@ -59,6 +62,7 @@ private const val REORDER_GLOW_MIX = 0.5f
  * screen. [show] and [hide] run the fades; one coroutine at a time may call them, and a new call continues from what is
  * on screen. For the dock's blur it keeps the [settled] state of the app focus is on, draws such a state off the main
  * thread with [drawSettled], and says how the states on screen mix in [bandFrom], [bandTo], [bandMix] and [bandShown].
+ * The shape-shift [hero], when there is one, draws last, over the scrim, which would darken the lower part of its art.
  */
 @Stable
 internal class CinematicBackdrop(
@@ -85,6 +89,9 @@ internal class CinematicBackdrop(
     var scrim by mutableStateOf<ImageBitmap?>(null)
         private set
 
+    /** The shape-shift hero drawn over the rest, Expressive only. */
+    var hero by mutableStateOf<ShapeHero?>(null)
+
     /** The app focus is on, with its art in: the state the backdrop settles on. */
     var settled by mutableStateOf<CinematicTarget?>(null)
         private set
@@ -109,6 +116,7 @@ internal class CinematicBackdrop(
             val glow = glowAlpha.value
             if (glow > 0f) drawGlow(glowColor.value, glow, reordering()) { glowBrush(it, size) }
             scrim?.let { drawScrim(it) }
+            hero?.draw(this)
         }
 
     /**
@@ -342,7 +350,8 @@ private data class ShelfFocus(
 
 /**
  * The cinematic backdrop for [layout], or null without cinematic_home. It follows [shelf]: art is loaded with [heroArt]
- * off the main thread, and the focus moving off the dock fades it out.
+ * off the main thread, and the focus moving off the dock fades it out. With [heroSquare], where the shape-shift hero goes
+ * (null for no room), it has a [ShapeHero] whose art [heroShapeArt] makes, kept for [heroKeep] apps.
  */
 @Composable
 internal fun rememberCinematicBackdrop(
@@ -350,6 +359,9 @@ internal fun rememberCinematicBackdrop(
     shelf: () -> Shelf?,
     heroArt: suspend (String) -> ImageBitmap?,
     reordering: () -> Boolean,
+    heroSquare: (() -> IntRect?)?,
+    heroShapeArt: suspend (String, Int) -> ImageBitmap?,
+    heroKeep: () -> Int,
 ): CinematicBackdrop? {
     if (!layout.cinematic) return null
     val direction = LocalLayoutDirection.current
@@ -365,6 +377,30 @@ internal fun rememberCinematicBackdrop(
             .collectLatest { focus ->
                 if (focus == null) backdrop.hide() else backdrop.show(focus.key, focus.accent) { currentHeroArt(focus.key) }
             }
+    }
+    val motion = TvTheme.motion
+    val currentSquare by rememberUpdatedState(heroSquare)
+    val currentShapeArt by rememberUpdatedState(heroShapeArt)
+    val currentKeep by rememberUpdatedState(heroKeep)
+    val heroOn = heroSquare != null
+    val hero =
+        remember(backdrop, heroOn, motion, layout.glowSnap, bakeDispatcher) {
+            if (!heroOn) return@remember null
+            ShapeHero(
+                bounds = { currentSquare?.invoke() },
+                loadArt = { key, side -> currentShapeArt(key, side) },
+                keep = { currentKeep() },
+                morphSpec = motion.morphSpec().takeUnless { layout.glowSnap },
+                fades = motion.animations,
+                dispatcher = bakeDispatcher,
+            )
+        }
+    SideEffect { backdrop.hero = hero }
+    LaunchedEffect(hero) {
+        if (hero == null) return@LaunchedEffect
+        snapshotFlow { currentShelf()?.key }
+            .distinctUntilChanged()
+            .collectLatest { key -> if (key == null) hero.hide() else hero.show(key) }
     }
     return backdrop
 }

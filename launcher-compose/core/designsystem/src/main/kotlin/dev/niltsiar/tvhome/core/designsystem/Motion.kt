@@ -125,6 +125,9 @@ public data class Motion internal constructor(
     public fun pressDipSpec(): FiniteAnimationSpec<Float> =
         if (expressive) MotionScheme.standard().fastSpatialSpec() else tween(PRESS_DIP_MS)
 
+    /** How a large shape morphs into the next: [MotionScheme.expressive]'s default spatial spring, or null, a jump, when not [animated]. */
+    public fun morphSpec(): FiniteAnimationSpec<Float>? = if (animated) MotionScheme.expressive().defaultSpatialSpec() else null
+
     /** How a [GlassMenu] or a [GlassDropdown] rises, grows and fades in. */
     public fun menuEnterSpec(): FiniteAnimationSpec<Float> =
         if (expressive) {

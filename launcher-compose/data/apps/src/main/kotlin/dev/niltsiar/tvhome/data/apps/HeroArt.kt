@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.graphics.drawable.Drawable
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.unit.IntRect
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -37,6 +38,39 @@ internal fun heroArtFrom(art: Drawable): ImageBitmap {
     big.recycle()
     val soft = softenHeroArt(pixels)
     return Bitmap.createBitmap(soft, HERO_W, HERO_H, Bitmap.Config.ARGB_8888).asImageBitmap()
+}
+
+/** Where art [width] x [height] px draws to cover a square [side] px across, centred: cut at its long sides. Art with no size fills it. */
+internal fun coverSquare(
+    width: Int,
+    height: Int,
+    side: Int,
+): IntRect {
+    if (width <= 0 || height <= 0) return IntRect(0, 0, side, side)
+    val scale = max(side / width.toFloat(), side / height.toFloat())
+    val w = (width * scale).roundToInt()
+    val h = (height * scale).roundToInt()
+    val left = (side - w) / 2
+    val top = (side - h) / 2
+    return IntRect(left, top, left + w, top + h)
+}
+
+/**
+ * An app's [art] for the shape-shift hero, covering a square [side] px across ([coverSquare]), filtered, as a HARDWARE bitmap
+ * the GPU holds: side x side x 4 bytes. Call it off the main thread.
+ */
+internal fun shapeArtFrom(
+    art: Drawable,
+    side: Int,
+): ImageBitmap {
+    val soft = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
+    val cover = coverSquare(art.intrinsicWidth, art.intrinsicHeight, side)
+    art.setBounds(cover.left, cover.top, cover.right, cover.bottom)
+    art.draw(Canvas(soft))
+    // A copy the GPU cannot take stays in software.
+    val hardware = soft.copy(Bitmap.Config.HARDWARE, false) ?: return soft.asImageBitmap()
+    soft.recycle()
+    return hardware.asImageBitmap()
 }
 
 /** The [HERO_W] by [HERO_H] pixels (ARGB, opaque) made from the 192x108 pixels of [source], which are opaque too. */

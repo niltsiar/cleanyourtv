@@ -111,6 +111,7 @@ import androidx.compose.ui.node.LayoutModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.imageResource
@@ -129,6 +130,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -398,7 +400,8 @@ internal const val GRID_ITEMS_BEFORE = 2
  * [layout] is the theme's: dock size and grid columns, rows that must fit below the dock, one sideways row.
  * [topBar] is the theme's top bar: which buttons show and how.
  * [wallpaperLayout] is the theme's say over the picture behind Home, which [HomeUiState.wallpaper] supplies.
- * [shelfLayout] is the theme's cinematic shelf and focus colours; [heroArt] gives it the softened art of a tile.
+ * [shelfLayout] is the theme's cinematic shelf and focus colours; [heroArt] gives it the softened art of a tile, and
+ * [heroShapeArt] a tile's art covering a square of a given side for Expressive's shape-shift hero.
  * [dockLook] is the theme's dock panel: its tint, its glass and the light of the focused tile on its rim.
  * The cinematic shelf makes the shelf taller.
  * [actions] carry the tile menu, the Settings menu and the reorder and edit-dock modes to the state. Holding OK on a tile
@@ -432,6 +435,7 @@ public fun HomeScreen(
     shelfLayout: ShelfLayout = ShelfLayout(),
     dockLook: DockLook = DockLook(),
     heroArt: suspend (String) -> ImageBitmap? = { null },
+    heroShapeArt: suspend (String, Int) -> ImageBitmap? = { _, _ -> null },
     onOpenSettings: () -> Unit = {},
     onOpenNetwork: () -> Unit = {},
     onOpenWifiSettings: () -> Unit = {},
@@ -513,9 +517,20 @@ public fun HomeScreen(
         }
     }
     val reordering = { state().reorder != null }
-    val backdrop = rememberCinematicBackdrop(shelfLayout, shelf = { state().shelf }, heroArt = heroArt, reordering = reordering)
     val expressive = TvTheme.lookState.look == Look.Expressive
-    val dockBlur = rememberDockBlur(dockLook.band && dockLook.glass && expressive, backdrop)
+    val blurOn = dockLook.band && dockLook.glass && expressive
+    val heroSquare = rememberHeroSquare(expressive && shelfLayout.cinematic, dim, blurOn)
+    val backdrop =
+        rememberCinematicBackdrop(
+            shelfLayout,
+            shelf = { state().shelf },
+            heroArt = heroArt,
+            reordering = reordering,
+            heroSquare = heroSquare,
+            heroShapeArt = heroShapeArt,
+            heroKeep = { state().dock.size + 2 },
+        )
+    val dockBlur = rememberDockBlur(blurOn, backdrop)
     val cards = remember { ShelfCardsState() }
     val density = LocalDensity.current
     val lift = with(density) { dim.loweringPx.toDp() }
@@ -1235,6 +1250,28 @@ private fun Density.dockPaddingIn(
     // A first-row tile is as wide as this one at most, and grows about the same point. The library pill does not pop.
     val rowGap = if (layout.singleRow || gridEmpty) TileGap else over
     return dockPadding(dockRingSide(tileWidth, peak), shrunk, look.evenPadding, over, under, rowGap)
+}
+
+/**
+ * Where the shape-shift hero goes when [on], read in the draw phase: [heroSquare] for this window, clear of the dock panel in
+ * dock focus ([dim]) and, with the dock's blur ([blur]), of what the blur takes in above it. Null when off.
+ */
+@Composable
+private fun rememberHeroSquare(
+    on: Boolean,
+    dim: FocusDim,
+    blur: Boolean,
+): (() -> IntRect?)? {
+    if (!on) return null
+    val density = LocalDensity.current
+    val window = LocalWindowInfo.current.containerSize
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val square =
+        remember(density, window, rtl, blur, dim) {
+            val reach = if (blur) dockBlurReach(density.density).toFloat() else 0f
+            derivedStateOf { density.heroSquare(window.width, dim.band.top * window.height, rtl, reach) }
+        }
+    return remember(square) { { square.value } }
 }
 
 @Composable

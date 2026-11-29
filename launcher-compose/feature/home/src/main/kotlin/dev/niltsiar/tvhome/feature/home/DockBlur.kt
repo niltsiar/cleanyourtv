@@ -71,6 +71,9 @@ internal fun dockBoxRadius(density: Float): Int {
     return if (error(below + 1) < error(below)) below + 1 else below
 }
 
+/** How far, in px, the blur under the dock takes in what lies above the dock's top: the baked band's rows above it. */
+internal fun dockBlurReach(density: Float): Int = dockBoxRadius(density) * BLUR_PASSES * DOCK_BAKE_SCALE
+
 /** One baked band: the blurred screen of the settled [source] (null: no app) from [top] down, drawn [width] by [height] screen px. */
 internal class DockBand(
     val image: ImageBitmap,

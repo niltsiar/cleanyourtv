@@ -38,10 +38,10 @@ import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.flow.flowOf
 
 /**
- * What moves on Expressive Home during a dock move and a held OK, read frame by frame from the pixels: the focus band, its
- * colour and the charge round the two tiles, the light on the dock's rim, and the dock title's swap of names, which both
- * looks have. Nothing else on the screen changes, and at rest nothing moves, the still progress wave of a watched card
- * included.
+ * What moves on Expressive Home without the cinematic shelf during a dock move and a held OK, read frame by frame from the
+ * pixels: the focus band, its colour and the charge round the two tiles, the light on the dock's rim, and the dock title's
+ * swap of names, which both looks have. Nothing else on the screen changes, and at rest nothing moves, the still progress
+ * wave of a watched card included. The cinematic shelf adds the shape-shift hero ([ShapeHeroUiTest]).
  */
 val MotionKindsUiTest by testSuite {
     robolectricTestSuite<MotionKindsUiTestContent>(

@@ -274,6 +274,7 @@ interface AppGraph {
             openedSince = lastOpened.since,
             habit = { launchLog.habit(System.currentTimeMillis()) },
             heroArt = appsProvider::heroArt,
+            heroShapeArt = appsProvider::heroShapeArt,
             hasAppInfo = systemSettings::hasAppInfo,
             hasNativeSettings = systemSettings::hasNativeSettings,
             powerMenuAvailable = PowerMenu::available,

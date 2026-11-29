@@ -1,5 +1,6 @@
 package dev.niltsiar.tvhome.data.apps
 
+import androidx.compose.ui.unit.IntRect
 import de.infix.testBalloon.framework.core.testSuite
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
@@ -83,5 +84,19 @@ val HeroArtTest by testSuite {
         out[13 * 48 + 47] shouldBe rgb(95, 95, 255)
         middle shouldNotBe rgb(255, 85, 85)
         middle shouldNotBe rgb(95, 95, 255)
+    }
+
+    test("a banner covers the shape's square centred, cut at its sides") {
+        // 320 x 180 scaled 462 / 180 = 2.57 times is 821 px wide: 179 px cut on the left, 180 on the right.
+        coverSquare(320, 180, 462) shouldBe IntRect(-179, 0, 642, 462)
+    }
+
+    test("a tall icon covers the square cut at its top and bottom") {
+        coverSquare(100, 200, 300) shouldBe IntRect(0, -150, 300, 450)
+    }
+
+    test("art with no size fills the square") {
+        coverSquare(-1, -1, 300) shouldBe IntRect(0, 0, 300, 300)
+        coverSquare(0, 0, 300) shouldBe IntRect(0, 0, 300, 300)
     }
 }

@@ -45,6 +45,35 @@ private fun ScreensaverShape.polygon(): RoundedPolygon =
     }
 
 /**
+ * The large shapes the Expressive cinematic Home shows the focused app's art in, one per app, each a Material 3 Expressive
+ * shape with large flat areas.
+ */
+public enum class HeroShape {
+    Cookie4,
+    Cookie9,
+    Clover,
+    Pill,
+    Arch,
+    Slanted,
+    Pentagon,
+    Gem,
+}
+
+/** The outline of this shape, normalized into the unit square. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+public fun HeroShape.polygon(): RoundedPolygon =
+    when (this) {
+        HeroShape.Cookie4 -> MaterialShapes.Cookie4Sided
+        HeroShape.Cookie9 -> MaterialShapes.Cookie9Sided
+        HeroShape.Clover -> MaterialShapes.Clover4Leaf
+        HeroShape.Pill -> MaterialShapes.Pill
+        HeroShape.Arch -> MaterialShapes.Arch
+        HeroShape.Slanted -> MaterialShapes.Slanted
+        HeroShape.Pentagon -> MaterialShapes.Pentagon
+        HeroShape.Gem -> MaterialShapes.Gem
+    }.normalized()
+
+/**
  * The path of a medallion's shape in a square of a given side, from its top left corner; built when the side changes and
  * kept, so drawing it each frame allocates nothing.
  */

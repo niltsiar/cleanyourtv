@@ -178,6 +178,24 @@ public class PackageManagerAppsProvider(
         }
 
     /**
+     * The art of the tile [key] for the shape-shift hero: its largest banner, else its icon, covering a square [side] px
+     * across, made on each ask (the hero keeps it); null when the tile is gone or has no art.
+     */
+    public suspend fun heroShapeArt(
+        key: String,
+        side: Int,
+    ): ImageBitmap? =
+        withContext(Dispatchers.IO) {
+            val info = infos[key] ?: return@withContext null
+            try {
+                tileImages().largestArtwork(info.activityInfo) { info.loadIcon(context.packageManager) }?.let { shapeArtFrom(it, side) }
+            } catch (e: RuntimeException) {
+                Log.w(TAG, "no hero shape art for $key: $e")
+                null
+            }
+        }
+
+    /**
      * The art of [packageName]'s TV entry point as its tile shows it (its banner, else its icon in the middle) at [width] x
      * [height] pixels, made by the tile's loader; null when the app has no TV entry point or its art fails to load.
      */

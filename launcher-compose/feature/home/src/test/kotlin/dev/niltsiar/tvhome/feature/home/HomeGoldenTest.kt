@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -351,6 +352,139 @@ class HomeGoldenTestContent :
     })
 
 /**
+ * The shape-shift hero on Expressive's cinematic Home: the focused app's art in its shape, clear of the top bar and the dock;
+ * a dock move morphs the shape, at once without animations, and with reduced motion the shape jumps while the art still
+ * cross-fades. Glass draws none. Its art is a flat colour that nothing else on these screens has, so its pixels can be told.
+ */
+val ShapeHeroUiTest by testSuite {
+    robolectricTestSuite<ShapeHeroUiTestContent>(
+        "sdk 31, 960x540 dp",
+        testConfig =
+            TestConfig.robolectric {
+                sdk = 31
+                qualifiers = "w960dp-h540dp-xhdpi"
+            },
+    )
+}
+
+class ShapeHeroUiTestContent :
+    RobolectricTestSuiteContent({
+        testFixture { HomeGoldenFixture() } asContextForEach {
+            val cinematic = TvConfig(look = Look.Expressive, cinematicHome = true)
+            val green = Color(0xFF00FF33)
+            val blue = Color(0xFF1A4DFF)
+
+            fun flat(
+                colour: Color,
+                side: Int,
+            ) = bands(side, side, listOf(colour))
+
+            /** The top of the dock, in px. */
+            fun HomeGoldenFixture.dockTop(): Int =
+                with(compose.density) {
+                    compose
+                        .onNodeWithTag("dock")
+                        .getBoundsInRoot()
+                        .top
+                        .roundToPx()
+                }
+
+            /** The pixels above the dock whose green or blue stands well above their red: the hero's art. */
+            fun HomeGoldenFixture.heroPixels(): Set<Int> {
+                val screen = compose.onRoot().captureToImage().toPixelMap()
+                val top = dockTop()
+                return buildSet {
+                    for (y in 0 until top) {
+                        for (x in 0 until screen.width) {
+                            val c = screen[x, y]
+                            if (maxOf(c.green, c.blue) - c.red > 0.4f) add(y * screen.width + x)
+                        }
+                    }
+                }
+            }
+
+            /** How many pixels are in one of the two sets and not the other. */
+            fun apart(
+                one: Set<Int>,
+                other: Set<Int>,
+            ) = (one - other).size + (other - one).size
+
+            test("the hero shows the focused app's art in its shape, clear of the top bar and the dock") {
+                showHome(cinematic, heroArt = { art(it) }, heroShapeArt = { _, side -> flat(green, side) })
+                val pixels = heroPixels()
+                val width = compose.onRoot().captureToImage().width
+                val clear = with(compose.density) { 24.dp.roundToPx() }
+                val topBarBottom = with(compose.density) { 76.dp.roundToPx() }
+                withClue("hero pixels") { (pixels.size > 10_000) shouldBe true }
+                val rows = pixels.map { it / width }
+                withClue("top ${rows.min()} under the top bar's $topBarBottom px") { (rows.min() >= topBarBottom + clear) shouldBe true }
+                withClue("bottom ${rows.max()} over the dock's ${dockTop()} px") { (rows.max() < dockTop() - clear) shouldBe true }
+                withClue("on the side away from the text") { (pixels.minOf { it % width } > width / 2) shouldBe true }
+            }
+
+            test("the hero over the cinematic art, in Expressive") {
+                showHome(
+                    cinematic,
+                    heroArt = { art(it) },
+                    heroShapeArt = { _, side -> bands(side, side, listOf(Color(0xFF2B4C7E), Color(0xFFE8A33D), Color(0xFF7FB069))) },
+                )
+                golden("expressive-cinematic-hero")
+            }
+
+            test("a dock move draws the shape between its two ends") {
+                showHome(cinematic, heroShapeArt = { _, side -> flat(green, side) })
+                val start = heroPixels()
+                compose.onRoot().performKeyInput { pressKey(Key.DirectionRight) }
+                compose.mainClock.advanceTimeBy(64)
+                val middle = heroPixels()
+                settle()
+                val end = heroPixels()
+                withClue("the two apps' shapes differ") { (apart(start, end) > 5_000) shouldBe true }
+                withClue("the middle is not the first shape") { (apart(middle, start) > 2_000) shouldBe true }
+                withClue("the middle is not the last shape") { (apart(middle, end) > 2_000) shouldBe true }
+            }
+
+            test("with animations off a dock move shows the next shape at once") {
+                showHome(cinematic.copy(animations = false), heroShapeArt = { _, side -> flat(green, side) })
+                val start = heroPixels()
+                compose.onRoot().performKeyInput { pressKey(Key.DirectionRight) }
+                compose.mainClock.advanceTimeBy(64)
+                val soon = heroPixels()
+                settle()
+                val end = heroPixels()
+                withClue("the two apps' shapes differ") { (apart(start, end) > 5_000) shouldBe true }
+                withClue("64 ms in it is the last shape") { (apart(soon, end) < 200) shouldBe true }
+            }
+
+            test("with reduced motion the shape jumps and the art cross-fades") {
+                showHome(
+                    cinematic.copy(reducedMotion = true),
+                    heroShapeArt = { key, side -> flat(if (key == "pkg.1") green else blue, side) },
+                )
+                compose.onRoot().performKeyInput { pressKey(Key.DirectionRight) }
+                compose.mainClock.advanceTimeBy(64)
+                val soon = heroPixels()
+                val soonImage = compose.onRoot().captureToImage().toPixelMap()
+                settle()
+                val end = heroPixels()
+                val endImage = compose.onRoot().captureToImage().toPixelMap()
+                withClue("64 ms in it is the last shape") { (apart(soon, end) < 200) shouldBe true }
+                val mixed =
+                    end.count { i ->
+                        soonImage[i % endImage.width, i / endImage.width] !=
+                            endImage[i % endImage.width, i / endImage.width]
+                    }
+                withClue("64 ms in the art is still mixing") { (mixed > end.size / 2) shouldBe true }
+            }
+
+            test("glass draws no hero") {
+                showHome(cinematic.copy(look = Look.Glass), heroShapeArt = { _, side -> flat(green, side) })
+                heroPixels().size shouldBe 0
+            }
+        }
+    })
+
+/**
  * No half-themed Home: in each scene every tagged node, the leaves Home draws, draws differently in its bounds once the look
  * switches live from Glass to Expressive. Metrics are the same in both looks, so the bounds are read once, in Glass.
  */
@@ -525,6 +659,7 @@ private class HomeGoldenFixture : JUnit4RulesContext() {
         sleepMinutesLeft: Int? = null,
         network: NetworkState = NetworkState(NetworkLink.Wifi, ssid = "Home", validated = true),
         heroArt: suspend (String) -> ImageBitmap? = { null },
+        heroShapeArt: suspend (String, Int) -> ImageBitmap? = { _, _ -> null },
         wallpaper: ImageBitmap = picture,
         shelfItems: List<ShelfItem> = ShelfItems,
         probe: @Composable () -> Unit = {},
@@ -574,6 +709,7 @@ private class HomeGoldenFixture : JUnit4RulesContext() {
                         shelfLayout = config.shelfLayout(),
                         dockLook = config.dockLook(),
                         heroArt = heroArt,
+                        heroShapeArt = heroShapeArt,
                         actions = viewModel.actions,
                         inputsRequests = { inputsRequests },
                         onOpenShelfItem = viewModel::onOpenShelfItem,
