@@ -185,6 +185,8 @@ maintenance compiles it, and until then its first scrolls and look switches stut
 
 `switch-home.sh new` changes nothing until TV Home has a theme, because the theme holds the remote's key remaps.
 It makes TV Home the TV's Home, and grants the permissions that the Wi-Fi name and App highlights need.
+With `STOCK_LAUNCHER=none` it leaves Home on the stock launcher and still turns on the key service, for a theme that
+sets `stock_home_redirect`.
 `scripts/switch-home.sh old` makes the Java launcher Home again. Read the first lines of the script for its options
 before you run it. To push another theme, run the `tools/theme.sh` line again from the repository root.
 

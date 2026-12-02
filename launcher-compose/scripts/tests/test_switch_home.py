@@ -32,6 +32,7 @@ GUARD_CONFIG = f"{NEW}/.service.keys.GuardConfig"
 GUARD_LISTENER = f"{NEW}/.service.keys.GuardRevival"
 NOW_PLAYING_LISTENER = f"{NEW}/.service.media.NowPlayingListener"
 ALT = "com.example.home"
+STOCK_HOME = "com.google.android.apps.tv.launcherx/com.google.android.apps.tv.launcherx.home.HomeActivity"
 
 FAKE_ADB = r'''#!/usr/bin/env python3
 import json
@@ -130,7 +131,7 @@ elif args[:1] == ["shell"]:
     elif line.startswith("am start"):
         out("Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.HOME] }")
     elif line == "dumpsys activity activities":
-        front = state["home"] if state["home_in_front"] else "com.other/.Activity"
+        front = state.get("front") or (state["home"] if state["home_in_front"] else "com.other/.Activity")
         out(f"  mFocusedApp=ActivityRecord{{1a2b u0 {front} t5}}")
     elif line.startswith("dumpsys activity services"):
         services = state["settings"].get("enabled_accessibility_services", "")
@@ -566,6 +567,56 @@ class SwitchHomeTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.writes(), ["home", "put screensaver_components"])
         self.assertEqual(self.read_tv()["settings"]["enabled_accessibility_services"], OLD_STATE["settings"]["enabled_accessibility_services"])
+
+    def test_stock_launcher_none_keeps_the_stock_home_and_still_moves_the_key_service(self):
+        self.tv(home=STOCK_HOME, front=STOCK_HOME)
+        result = self.run_script("new", STOCK_LAUNCHER="none")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse([call for call in self.calls() if "set-home-activity" in call])
+        self.assertEqual(self.read_tv()["home"], STOCK_HOME)
+        self.assertIn(f"Home stays {STOCK_HOME}", result.stdout)
+        self.assertIn(NEW_KEY, self.read_tv()["settings"]["enabled_accessibility_services"].split(":"))
+        self.assertEqual(self.read_tv()["settings"]["screensaver_components"], f"{NEW}/.ClockDream")
+
+    def test_without_stock_launcher_none_a_tv_that_keeps_its_stock_home_in_front_still_fails(self):
+        self.tv(home=STOCK_HOME, front=STOCK_HOME)
+        result = self.run_script("new")
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(self.writes(), ["home"])
+        self.assertIn(f"{NEW} is not in front", result.stderr)
+
+    def test_stock_launcher_none_with_keys_keep_says_that_nothing_sends_home_to_the_launcher(self):
+        self.tv(home=STOCK_HOME, front=STOCK_HOME)
+        result = self.run_script("new", STOCK_LAUNCHER="none", KEYS="keep")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.writes(), ["put screensaver_components"])
+        self.assertIn("nothing sends Home to", result.stdout)
+
+    def test_stock_launcher_none_fails_when_the_tv_names_no_home(self):
+        self.tv(home="")
+        result = self.run_script("new", STOCK_LAUNCHER="none")
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(self.writes(), [])
+        self.assertIn("no Home", result.stderr)
+        self.assertFalse(self.state_dir.exists() and any(self.state_dir.iterdir()))
+
+    def test_old_after_stock_launcher_none_restores_the_saved_values_and_the_stock_home_stays(self):
+        self.tv(home=STOCK_HOME, front=STOCK_HOME)
+        before = self.read_tv()["settings"]
+        self.assertEqual(self.run_script("new", STOCK_LAUNCHER="none").returncode, 0)
+        result = self.run_script("old")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        tv = self.read_tv()
+        self.assertEqual(tv["home"], STOCK_HOME)
+        self.assertEqual(tv["settings"], before)
+        self.assertFalse(self.state_dir.exists() and any(self.state_dir.iterdir()))
+
+    def test_a_stock_launcher_other_than_none_is_refused_before_the_tv_is_asked(self):
+        result = self.run_script("new", STOCK_LAUNCHER="com.google.android.tvlauncher")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("STOCK_LAUNCHER takes only none", result.stderr)
+        self.assertIn("never disables a launcher", result.stderr)
+        self.assertEqual(self.calls(), [])
 
     def test_screensaver_keep_writes_nothing_to_the_screensaver(self):
         result = self.run_script("new", SCREENSAVER="keep")

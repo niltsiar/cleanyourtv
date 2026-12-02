@@ -11,6 +11,10 @@
 #          OLD_HOME    package of the old launcher (default: com.gathin.tvhome)
 #          OLD_INPUT_KEY_SERVICE=1   with `old` and no saved state: also turn the old launcher's InputKeyService back on
 #          KEYS=keep         leave enabled_accessibility_services and accessibility_enabled as they are (both directions)
+#          STOCK_LAUNCHER=none   with `new`: Home stays on the stock launcher on purpose, for stock_home_redirect in the theme,
+#                    which sends the stock Home back to the launcher through the key service. new then sets no Home and does
+#                    not wait for the launcher in front; it prints the Home it leaves and moves the key service and the
+#                    screensaver as usual. No other value is taken: this script never disables a launcher.
 #          SCREENSAVER=keep  leave screensaver_components as it is (both directions)
 #          SWITCH_HOME_STATE_DIR   where the saved before-values live (default: ~/.cleanyourtv)
 #          BIND_WAIT_SECONDS, FOCUS_WAIT_SECONDS   how long to wait for the key service to bind and for Home to be in
@@ -85,6 +89,17 @@ if [[ ! "$NEW_PACKAGE" =~ ^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$ ]]; 
   echo "TV_PACKAGE must be an Android package name such as dev.niltsiar.tvhome, not '$NEW_PACKAGE'. Nothing was sent to the TV." >&2
   exit 2
 fi
+
+STOCK_LAUNCHER="${STOCK_LAUNCHER:-}"
+case "$STOCK_LAUNCHER" in
+  "" | none) ;;
+  *)
+    echo "STOCK_LAUNCHER takes only none (keep the stock Home), not '$STOCK_LAUNCHER': this script never disables a launcher. Nothing was sent to the TV." >&2
+    exit 2
+    ;;
+esac
+KEEP_STOCK_HOME=0
+if [ "$1" = new ] && [ "$STOCK_LAUNCHER" = none ]; then KEEP_STOCK_HOME=1; fi
 
 # The code package of the Compose launcher, whatever its application ID is.
 NAMESPACE="dev.niltsiar.tvhome"
@@ -480,45 +495,56 @@ if [ "$1" = new ]; then
   fi
 fi
 
-echo "== Set $ACTIVITY as Home"
-CHANGED=1
-adb_tv shell cmd package set-home-activity --user 0 "$ACTIVITY"
-
-echo "== Start Home"
-START_OUT="$(adb_tv shell am start -a android.intent.action.MAIN -c android.intent.category.HOME | tr -d '\r')"
-echo "$START_OUT"
-case "$START_OUT" in
-  *Error*)
-    echo "ERROR: Home did not start (see above)" >&2
+if [ "$KEEP_STOCK_HOME" = 1 ]; then
+  echo "== Home"
+  STOCK_HOME="$(current_home)"
+  if [ -z "$STOCK_HOME" ]; then
+    echo "ERROR: the TV names no Home (it stopped answering, or it shows the chooser), so the stock Home cannot be kept." >&2
     exit 1
-    ;;
-esac
+  fi
+  echo "Home stays $STOCK_HOME, as STOCK_LAUNCHER=none sets no Home (stock_home_redirect)."
+  CHANGED=1
+else
+  echo "== Set $ACTIVITY as Home"
+  CHANGED=1
+  adb_tv shell cmd package set-home-activity --user 0 "$ACTIVITY"
 
-# Home starts asynchronously, so look for a few seconds before giving up.
-FOCUSED=""
-IN_FRONT=0
-for ((tries = 0; tries <= FOCUS_WAIT_SECONDS; tries++)); do
-  DUMP="$(adb_tv shell dumpsys activity activities 2> /dev/null | tr -d '\r')" || DUMP=""
-  FOCUSED=""
-  while IFS= read -r line; do
-    case "$line" in
-      *mFocusedApp*) FOCUSED="$line" ;;
-    esac
-  done <<< "$DUMP"
-  case "$FOCUSED" in
-    *" $PACKAGE/"*)
-      IN_FRONT=1
-      break
+  echo "== Start Home"
+  START_OUT="$(adb_tv shell am start -a android.intent.action.MAIN -c android.intent.category.HOME | tr -d '\r')"
+  echo "$START_OUT"
+  case "$START_OUT" in
+    *Error*)
+      echo "ERROR: Home did not start (see above)" >&2
+      exit 1
       ;;
   esac
-  if [ "$tries" -lt "$FOCUS_WAIT_SECONDS" ]; then sleep 1; fi
-done
-if [ "$IN_FRONT" != 1 ]; then
-  echo "ERROR: $PACKAGE is not in front after setting it as Home. mFocusedApp:${FOCUSED:- (none found)}" >&2
-  echo "The key service and the screensaver were not touched." >&2
-  exit 1
+
+  # Home starts asynchronously, so look for a few seconds before giving up.
+  FOCUSED=""
+  IN_FRONT=0
+  for ((tries = 0; tries <= FOCUS_WAIT_SECONDS; tries++)); do
+    DUMP="$(adb_tv shell dumpsys activity activities 2> /dev/null | tr -d '\r')" || DUMP=""
+    FOCUSED=""
+    while IFS= read -r line; do
+      case "$line" in
+        *mFocusedApp*) FOCUSED="$line" ;;
+      esac
+    done <<< "$DUMP"
+    case "$FOCUSED" in
+      *" $PACKAGE/"*)
+        IN_FRONT=1
+        break
+        ;;
+    esac
+    if [ "$tries" -lt "$FOCUS_WAIT_SECONDS" ]; then sleep 1; fi
+  done
+  if [ "$IN_FRONT" != 1 ]; then
+    echo "ERROR: $PACKAGE is not in front after setting it as Home. mFocusedApp:${FOCUSED:- (none found)}" >&2
+    echo "The key service and the screensaver were not touched." >&2
+    exit 1
+  fi
+  echo "Home is $PACKAGE and in front"
 fi
-echo "Home is $PACKAGE and in front"
 
 # old opts out before the key service goes, so no screen-on watch lists ours again.
 if [ "$1" = old ]; then switch_guard old; fi
@@ -526,6 +552,9 @@ if [ "$1" = old ]; then switch_guard old; fi
 echo "== Remote key service"
 if [ "$KEYS" = keep ]; then
   echo "KEYS=keep: left as it is"
+  if [ "$KEEP_STOCK_HOME" = 1 ]; then
+    echo "Without the key service nothing sends Home to $PACKAGE; run again without KEYS=keep for stock_home_redirect."
+  fi
 elif [ "$USE_STATE" = 1 ]; then
   restore_setting enabled_accessibility_services "$S_SERVICES"
   restore_setting accessibility_enabled "$S_A11Y"
@@ -555,4 +584,8 @@ fi
 switch_now_playing "$1"
 
 if [ "$USE_STATE" = 1 ] && [ "$KEYS" != keep ] && [ "$SCREENSAVER" != keep ]; then rm -f "$STATE_FILE"; fi
-echo "OK: $PACKAGE is Home and in front"
+if [ "$KEEP_STOCK_HOME" = 1 ]; then
+  echo "OK: Home stays $STOCK_HOME; the key service sends it to $PACKAGE when the theme sets stock_home_redirect"
+else
+  echo "OK: $PACKAGE is Home and in front"
+fi
