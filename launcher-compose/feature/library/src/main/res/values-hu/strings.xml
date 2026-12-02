@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app_library">Alkalmazáskönyvtár</string>
+  <string name="library_empty">Nincs elindítható alkalmazás</string>
+  <string name="library_on_home">A kezdőképernyőn</string>
+  <string name="library_add_home">Hozzáadás a kezdőképernyőhöz</string>
+  <string name="library_remove_shortcut">Eltávolítás a kezdőképernyőről</string>
+  <string name="library_open">Megnyitás</string>
+  <string name="library_app_info">Alkalmazásinfó</string>
+  <string name="library_recent">Új</string>
+  <plurals name="library_app_count">
+    <item quantity="one">%1$d alkalmazás</item>
+    <item quantity="other">%1$d alkalmazás</item>
+  </plurals>
+</resources>

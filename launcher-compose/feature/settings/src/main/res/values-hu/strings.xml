@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="settings_title">Launcher beállításai</string>
+  <string name="settings_columns">Alkalmazások száma egy sorban</string>
+  <string name="settings_rows_below_dock">Sorok a kedvencek sora alatt</string>
+  <string name="settings_dock_opacity">Kedvencek sorának áttetszősége</string>
+  <string name="settings_clock">Óra</string>
+  <string name="settings_clock_system">Rendszer</string>
+  <string name="settings_clock_12">12 órás</string>
+  <string name="settings_clock_24">24 órás</string>
+  <string name="settings_on">Be</string>
+  <string name="settings_off">Ki</string>
+  <string name="settings_group_library">Alkalmazáskönyvtár</string>
+  <string name="settings_group_system">Rendszer</string>
+  <string name="settings_follow_theme">Téma visszaállítása (a TV-n megadott beállítások törlése)</string>
+  <string name="settings_tv_settings">TV beállítások menüje</string>
+  <string name="home_settings">Alapértelmezett kezdőképernyő</string>
+  <string name="settings_reorder">Alkalmazások átrendezése</string>
+  <string name="open_on_start_label">Megnyitás indításkor</string>
+  <string name="wallpaper_label">Háttérkép</string>
+  <string name="wallpaper_none">Nincs</string>
+  <string name="wallpaper_applied">Háttérkép módosítva</string>
+  <string name="wallpaper_theme_default">A téma alapértelmezése</string>
+  <string name="settings_shelf_none">Nincs</string>
+  <string name="settings_now_playing_unavailable">Ezen a TV-n nem érhető el</string>
+</resources>

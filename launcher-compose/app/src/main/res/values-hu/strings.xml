@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Home</string>
+    <string name="dream_name">Óra</string>
+    <string name="cant_open">%1$s nem nyitható meg</string>
+    <string name="not_available">Ezen a TV-n nem érhető el</string>
+    <string name="no_inputs">Nem található bemenet</string>
+    <string name="order_not_saved">Az új sorrend mentése nem sikerült</string>
+    <string name="date_format">MMMM d., EEEE</string>
+</resources>

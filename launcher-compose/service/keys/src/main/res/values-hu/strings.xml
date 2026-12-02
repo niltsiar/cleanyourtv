@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="not_available">Ezen a TV-n nem érhető el</string>
+    <string name="panel_sleep_off">Ki</string>
+    <string name="panel_sleep_minutes">%1$d perc</string>
+    <string name="panel_inputs">Bemenetek</string>
+    <string name="panel_launcher_settings">Launcher beállításai</string>
+</resources>

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="inputs">Bemenetek</string>
+  <string name="live_tv">Élő TV</string>
+  <string name="more_inputs">További bemenetek</string>
+  <string name="input_connected">Csatlakoztatva</string>
+  <string name="input_not_connected">Nincs eszköz</string>
+  <string name="wifi">Wi-Fi</string>
+  <string name="settings">Beállítások</string>
+  <string name="library_entry">Alkalmazáskönyvtár</string>
+  <string name="ethernet">Ethernet</string>
+  <string name="offline">Offline</string>
+  <string name="vpn">VPN</string>
+  <string name="vpn_off">VPN kikapcsolva</string>
+  <string name="good_morning">Jó reggelt</string>
+  <string name="good_afternoon">Jó napot</string>
+  <string name="good_evening">Jó estét</string>
+  <string name="good_forenoon">Szép napot</string>
+  <string name="good_night">Jó éjszakát</string>
+  <string name="greeting_with_name">%1$s, %2$s</string>
+  <string name="last_opened">Utoljára megnyitva: %1$s</string>
+  <string name="app_info">Alkalmazásinfó</string>
+  <string name="native_settings">TV beállításai</string>
+  <string name="tile_add_to_dock">Kedvencekhez adom</string>
+  <string name="tile_replace_in_dock">Csere másik alkalmazásra</string>
+  <string name="tile_move">Áthelyezés</string>
+  <string name="tile_add_to_home">Hozzáadás a kezdőképernyőhöz</string>
+  <string name="tile_remove_from_home">Eltávolítás a kezdőképernyőről</string>
+  <string name="library_save_failed">A parancsikon mentése nem sikerült</string>
+  <string name="reorder">Alkalmazások átrendezése</string>
+  <string name="dock_edit_hint">Válaszd ki a módosítandó helyet, és nyomd meg az OK gombot. A befejezéshez nyomd meg a Vissza gombot.</string>
+  <string name="dock_edit_pick_place">Válaszd ki az alkalmazás helyét, és nyomd meg az OK gombot. A megszakításhoz nyomd meg a Vissza gombot.</string>
+  <plurals name="library_app_count">
+    <item quantity="one">%1$d alkalmazás</item>
+    <item quantity="other">%1$d alkalmazás</item>
+  </plurals>
+  <string name="network_connected">Csatlakoztatva</string>
+  <string name="launcher_settings">Launcher beállításai</string>
+  <string name="sleep_timer_off">Ki</string>
+  <string name="sleep_timer_minutes">%1$d perc</string>
+</resources>
