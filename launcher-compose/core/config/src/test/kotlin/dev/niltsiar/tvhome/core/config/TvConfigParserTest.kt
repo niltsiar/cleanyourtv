@@ -261,6 +261,12 @@ val TvConfigParserTest by testSuite {
         parsed.unsupportedKeys shouldBe listOf("settings_key_panel")
     }
 
+    test("settings button panel stays unsupported because the panel it opens does not exist") {
+        val parsed = parseTvConfig("""{"settings_button_panel": true}""")
+        parsed.unsupportedKeys shouldBe listOf("settings_button_panel")
+        parsed.unknownKeys shouldBe emptyList<String>()
+    }
+
     test("string lists trim their items and skip non strings and blanks") {
         val parsed = parseTvConfig("""{"dock_apps": [" com.a ", "", 5, "com.b", null]}""")
         parsed.config.dockApps shouldBe listOf("com.a", "com.b")

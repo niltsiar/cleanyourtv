@@ -40,6 +40,7 @@ private val unsupportedKeys: Set<String> =
         "module_cards",
         "race_calendar",
         "seasonal_skin",
+        "settings_button_panel",
         "settings_key_panel",
         "shamsi_date",
         "show_home_settings_shortcut",
