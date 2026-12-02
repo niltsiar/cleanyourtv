@@ -45,7 +45,7 @@
   <string name="wallpaper_label">Hintergrundbild</string>
   <string name="wallpaper_none">Keines</string>
   <string name="wallpaper_applied">Hintergrundbild geändert</string>
-  <string name="wallpaper_theme_default">Standard des Designs</string>
+  <string name="wallpaper_theme_default">Vorgabe des Designs</string>
   <string name="wallpaper_theme_picture">Bild des Designs</string>
   <string name="settings_app_shelf">App-Highlights</string>
   <string name="settings_shelf_sources">Apps und Kanäle</string>
