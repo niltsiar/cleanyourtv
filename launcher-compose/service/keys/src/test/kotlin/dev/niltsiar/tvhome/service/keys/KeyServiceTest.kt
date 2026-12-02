@@ -36,6 +36,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowEnvironment
+import org.robolectric.shadows.ShadowSystemProperties
 import java.io.File
 import java.time.Duration
 
@@ -72,6 +73,9 @@ class KeyServiceTestContent :
                 }
 
                 fun started(): Intent? = shadowOf(app).nextStartedActivity
+
+                /** The next started activity is this launcher, by component or, while the stock home is not Home, by package. */
+                fun openedLauncher(): Boolean = started()?.let { it.component?.packageName ?: it.`package` } == app.packageName
 
                 fun key(
                     action: Int,
@@ -446,6 +450,61 @@ class KeyServiceTestContent :
                 started().shouldBeNull()
                 service.handleWindow(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, "com.stock.launcher", "com.stock.launcher.HomeActivity")
                 started()?.component shouldBe home
+            }
+
+            test("a stock home declared only under a coocaa home category sends the tv back to the launcher") {
+                val stock = "com.tianci.movieplatform"
+                val ccHome =
+                    ResolveInfo().apply {
+                        activityInfo =
+                            ActivityInfo().apply {
+                                packageName = stock
+                                name = "$stock.CcHomeActivity"
+                            }
+                    }
+                packages.addResolveInfoForIntent(
+                    Intent(Intent.ACTION_MAIN).addCategory("android.intent.category.HOME.CC_MAIN").setPackage(stock),
+                    ccHome,
+                )
+                service.start(TvConfig(stockHomeRedirect = stock))
+
+                service.handleWindow(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, stock, "$stock.CcHomeActivity")
+                openedLauncher().shouldBeTrue()
+            }
+
+            test("the boot home that persist service homepage names for the stock package sends the tv back to the launcher") {
+                val stock = "com.tianci.movieplatform"
+                val bootHome = "com.coocaa.homepage.vast.HomePageActivity"
+                try {
+                    ShadowSystemProperties.override("persist.service.homepage.pkg", stock)
+                    ShadowSystemProperties.override("persist.service.homepage.cls", bootHome)
+                    service.start(TvConfig(stockHomeRedirect = stock))
+
+                    service.handleWindow(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, stock, bootHome)
+                    openedLauncher().shouldBeTrue()
+                } finally {
+                    ShadowSystemProperties.override("persist.service.homepage.pkg", "")
+                    ShadowSystemProperties.override("persist.service.homepage.cls", "")
+                }
+            }
+
+            test("a boot home that persist service homepage names for another package is left out") {
+                val stock = "com.tianci.movieplatform"
+                val bootHome = "com.coocaa.homepage.vast.HomePageActivity"
+                stockLauncherIsHome(stock)
+                try {
+                    ShadowSystemProperties.override("persist.service.homepage.pkg", "com.other.stuff")
+                    ShadowSystemProperties.override("persist.service.homepage.cls", bootHome)
+                    service.start(TvConfig(stockHomeRedirect = stock))
+
+                    service.handleWindow(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, stock, bootHome)
+                    openedLauncher().shouldBeFalse()
+                    service.handleWindow(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, stock, "$stock.HomeActivity")
+                    openedLauncher().shouldBeTrue()
+                } finally {
+                    ShadowSystemProperties.override("persist.service.homepage.pkg", "")
+                    ShadowSystemProperties.override("persist.service.homepage.cls", "")
+                }
             }
 
             test("a short home press opens the launcher after the system saw it and a long one does not") {
