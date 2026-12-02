@@ -27,7 +27,7 @@
   <string name="settings_fade_unused">Kullanılmayan uygulamaları soluklaştır (gün sonra)</string>
   <string name="settings_idle_clock">Boşta kalınca saat (dakika)</string>
   <string name="settings_back_clock">Geri tuşu saati açar</string>
-  <string name="settings_clock_wallpaper">Saatin arkasında duvar kağıdı</string>
+  <string name="settings_clock_wallpaper">Saatin arkasında duvar kâğıdı</string>
   <string name="settings_reduced_motion">Azaltılmış hareket</string>
   <string name="settings_focus_overshoot">Esnek odak</string>
   <string name="settings_press_feedback">Basma geri bildirimi</string>
@@ -42,9 +42,9 @@
   <string name="settings_save_failed">Ayar kaydedilemedi</string>
   <string name="settings_reorder">Uygulamaları sırala</string>
   <string name="open_on_start_label">Açılışta aç</string>
-  <string name="wallpaper_label">Duvar kağıdı</string>
+  <string name="wallpaper_label">Duvar kâğıdı</string>
   <string name="wallpaper_none">Yok</string>
-  <string name="wallpaper_applied">Duvar kağıdı değiştirildi</string>
+  <string name="wallpaper_applied">Duvar kâğıdı değiştirildi</string>
   <string name="wallpaper_theme_default">Tema varsayılanı</string>
   <string name="wallpaper_theme_picture">Tema görseli</string>
   <string name="settings_app_shelf">Uygulamadan öne çıkanlar</string>
