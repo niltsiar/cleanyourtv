@@ -157,11 +157,15 @@ household's viewing shows.
 
 | Tile menu | Launcher settings |
 |---|---|
-| ![A tile's menu open over the dock, with Replace with another app, Move, Remove from Home and App info](screenshots/tile-menu.jpg) | ![The Launcher settings page, with options in groups under headings](screenshots/settings.jpg) |
+| ![A tile's menu open over the dock, with Replace with another app, Move, Remove from Home and App info](screenshots/tile-menu.jpg) | ![The Launcher settings page, with options in groups under headings, among them Look with its Style row: Glass or Expressive](screenshots/settings.jpg) |
 
 | App highlights | A square picture |
 |---|---|
 | ![Home with the Scenes app first in the dock and its cards above the dock, the first card focused and its line reading Aurora · 24 min left](screenshots/highlights.jpg) | ![The same row scrolled to Lighthouse, a square picture drawn whole on bars of its own edge colour](screenshots/highlights-square.jpg) |
+
+| Expressive | Expressive app highlights |
+|---|---|
+| ![Home in the Expressive style: YouTube focused as a capsule in the dock, and its art large in a scalloped shape on the right](screenshots/expressive-home.jpg) | ![The Scenes cards in the Expressive style, the first focused, each with a wavy line for how much of it was played](screenshots/expressive-highlights.jpg) |
 
 ## Build and install TV Home
 
