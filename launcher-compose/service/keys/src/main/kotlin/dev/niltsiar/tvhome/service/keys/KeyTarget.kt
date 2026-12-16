@@ -18,6 +18,7 @@ internal enum class ActionWord(
     Library("library"),
     SleepTimer("sleep_timer"),
     Ignore("ignore"),
+    Notifications("notifications"),
 }
 
 /** What an app_keys target stands for. */
@@ -95,8 +96,15 @@ internal fun globalAction(
 ): Int? =
     when (action) {
         ActionWord.Back -> AccessibilityService.GLOBAL_ACTION_BACK
+
         ActionWord.Home -> AccessibilityService.GLOBAL_ACTION_HOME
+
         ActionWord.Recents -> AccessibilityService.GLOBAL_ACTION_RECENTS
+
         ActionWord.Sleep -> if (sdk >= 28) AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN else null
+
+        // The system's panel (the Google TV dashboard). An "action:" target cannot open it: it needs STATUS_BAR_SERVICE.
+        ActionWord.Notifications -> AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS
+
         else -> null
     }

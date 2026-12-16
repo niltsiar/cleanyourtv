@@ -13,7 +13,19 @@ val KeyTargetTest by testSuite {
     val hdmi = "com.tcl.tvinput/.passthroughinput.TvPassThroughService/HW1413743104"
 
     test("every action word is an action and nothing else is") {
-        for (word in listOf("back", "home", "recents", "mute", "sleep", "screensaver", "settings", "wifi", "library", "ignore")) {
+        for (word in listOf(
+            "back",
+            "home",
+            "recents",
+            "mute",
+            "sleep",
+            "screensaver",
+            "settings",
+            "wifi",
+            "library",
+            "ignore",
+            "notifications",
+        )) {
             withClue(word) { parseTarget(word) shouldBe KeyTarget.Action(ActionWord.entries.single { it.word == word }) }
         }
         parseTarget("Mute") shouldBe KeyTarget.App("Mute")

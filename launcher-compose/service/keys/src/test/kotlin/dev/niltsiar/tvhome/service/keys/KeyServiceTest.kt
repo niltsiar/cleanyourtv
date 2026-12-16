@@ -288,6 +288,15 @@ class KeyServiceTestContent :
                 started().shouldBeNull()
             }
 
+            test("the notifications word opens the systems notification panel") {
+                service.start(TvConfig(appKeys = listOf("111:notifications")))
+
+                tap(111).shouldBeTrue()
+
+                shadowOf(service).globalActionsPerformed shouldBe listOf(AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS)
+                started().shouldBeNull()
+            }
+
             test("the settings key opens settings on the up and a listed keycode does too") {
                 service.start(TvConfig(settingsKeyKeycodes = listOf(1234), settingsKeyScancodes = listOf(159)))
 
