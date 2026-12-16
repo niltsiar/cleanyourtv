@@ -446,8 +446,10 @@ class KeyServiceTestContent :
                 service.start(TvConfig(stockHomeRedirect = "com.stock.launcher"))
 
                 service.handleWindow(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, "com.netflix.ninja", "com.netflix.ninja.Main")
+                idleFor(STOCK_HOME_DELAY_MS)
                 started().shouldBeNull()
                 service.handleWindow(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, "com.stock.launcher", "com.stock.launcher.HomeActivity")
+                idleFor(STOCK_HOME_DELAY_MS)
                 started()?.component shouldBe home
             }
 
@@ -456,8 +458,10 @@ class KeyServiceTestContent :
                 service.start(TvConfig(stockHomeRedirect = "com.stock.launcher"))
 
                 service.handleWindow(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, "com.evil.app", "com.stock.launcher.HomeActivity")
+                idleFor(STOCK_HOME_DELAY_MS)
                 started().shouldBeNull()
                 service.handleWindow(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, "com.stock.launcher", "com.stock.launcher.HomeActivity")
+                idleFor(STOCK_HOME_DELAY_MS)
                 started()?.component shouldBe home
             }
 
@@ -478,6 +482,7 @@ class KeyServiceTestContent :
                 service.start(TvConfig(stockHomeRedirect = stock))
 
                 service.handleWindow(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, stock, "$stock.CcHomeActivity")
+                idleFor(STOCK_HOME_DELAY_MS)
                 openedLauncher().shouldBeTrue()
             }
 
@@ -490,6 +495,7 @@ class KeyServiceTestContent :
                     service.start(TvConfig(stockHomeRedirect = stock))
 
                     service.handleWindow(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, stock, bootHome)
+                    idleFor(STOCK_HOME_DELAY_MS)
                     openedLauncher().shouldBeTrue()
                 } finally {
                     ShadowSystemProperties.override("persist.service.homepage.pkg", "")
@@ -507,13 +513,96 @@ class KeyServiceTestContent :
                     service.start(TvConfig(stockHomeRedirect = stock))
 
                     service.handleWindow(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, stock, bootHome)
+                    idleFor(STOCK_HOME_DELAY_MS)
                     openedLauncher().shouldBeFalse()
                     service.handleWindow(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, stock, "$stock.HomeActivity")
+                    idleFor(STOCK_HOME_DELAY_MS)
                     openedLauncher().shouldBeTrue()
                 } finally {
                     ShadowSystemProperties.override("persist.service.homepage.pkg", "")
                     ShadowSystemProperties.override("persist.service.homepage.cls", "")
                 }
+            }
+
+            test("a stock home window that follows the assistant stays with its repeats and a later one is sent back") {
+                stockLauncherIsHome("com.stock.launcher")
+                service.start(TvConfig(stockHomeRedirect = "com.stock.launcher"))
+
+                fun stockHome() =
+                    service.handleWindow(
+                        AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED,
+                        "com.stock.launcher",
+                        "com.stock.launcher.HomeActivity",
+                    )
+
+                service.handleWindow(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, ASSISTANT_PACKAGE, "android.widget.FrameLayout")
+                idleFor(1_000)
+                stockHome()
+                idleFor(1_000)
+                stockHome()
+                idleFor(REDIRECT_RECHECK_MS)
+                withClue("voice search results and their repeat") { started().shouldBeNull() }
+
+                // Home pressed on the results page, past the burst of the opening.
+                stockHome()
+                started().shouldBeNull()
+                idleFor(STOCK_HOME_DELAY_MS)
+                started()?.component shouldBe home
+            }
+
+            test("a stock home window that comes up long after the assistant is sent back") {
+                stockLauncherIsHome("com.stock.launcher")
+                service.start(TvConfig(stockHomeRedirect = "com.stock.launcher"))
+
+                service.handleWindow(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, ASSISTANT_PACKAGE, "android.widget.FrameLayout")
+                idleFor(DEEP_LINK_WINDOW_MS + 1_000)
+                service.handleWindow(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, "com.stock.launcher", "com.stock.launcher.HomeActivity")
+                idleFor(STOCK_HOME_DELAY_MS)
+
+                started()?.component shouldBe home
+            }
+
+            test("a stock home window that follows a stock launcher activity stays") {
+                stockLauncherIsHome("com.stock.launcher")
+                packages.addActivityIfNotPresent(ComponentName("com.stock.launcher", "com.stock.launcher.gateway.LauncherDeepLink"))
+                service.start(TvConfig(stockHomeRedirect = "com.stock.launcher"))
+
+                service.handleWindow(
+                    AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED,
+                    "com.stock.launcher",
+                    "com.stock.launcher.gateway.LauncherDeepLink",
+                )
+                service.handleWindow(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, "com.stock.launcher", "com.stock.launcher.HomeActivity")
+                idleFor(REDIRECT_RECHECK_MS)
+
+                started().shouldBeNull()
+            }
+
+            test("another apps activity cancels a pending stock home redirect and a panel closing does not") {
+                stockLauncherIsHome("com.stock.launcher")
+                installLeanbackApp("com.google.android.youtube.tv")
+                service.start(TvConfig(stockHomeRedirect = "com.stock.launcher"))
+
+                fun stockHome() =
+                    service.handleWindow(
+                        AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED,
+                        "com.stock.launcher",
+                        "com.stock.launcher.HomeActivity",
+                    )
+
+                stockHome()
+                service.handleWindow(
+                    AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED,
+                    "com.google.android.youtube.tv",
+                    "com.google.android.youtube.tv.Main",
+                )
+                idleFor(REDIRECT_RECHECK_MS * 3)
+                withClue("an app came up over the stock home") { started().shouldBeNull() }
+
+                stockHome()
+                service.handleWindow(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, "com.android.tv.settings", "android.widget.FrameLayout")
+                idleFor(STOCK_HOME_DELAY_MS)
+                withClue("a settings pane closed") { started()?.component shouldBe home }
             }
 
             test("a short home press opens the launcher after the system saw it and a long one does not") {
@@ -537,6 +626,7 @@ class KeyServiceTestContent :
                 service.start(TvConfig(stockHomeRedirect = "com.stock.launcher"))
 
                 service.handleWindow(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, "com.stock.launcher", "com.stock.launcher.HomeActivity")
+                idleFor(STOCK_HOME_DELAY_MS)
                 started()?.component shouldBe home
                 // A view of the stock launcher, not one of its activities, leaves its home screen in front.
                 service.handleWindow(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, "com.stock.launcher", "android.widget.FrameLayout")
@@ -572,6 +662,7 @@ class KeyServiceTestContent :
                         "com.stock.launcher",
                         "com.stock.launcher.HomeActivity",
                     )
+                    idleFor(STOCK_HOME_DELAY_MS)
                     started()?.component shouldBe home
                 }
 

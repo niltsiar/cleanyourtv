@@ -92,7 +92,7 @@ public class KeyService : AccessibilityService() {
 
     /** disableSelf is how the service leaves for standby, not the user turning it off. */
     private var steppingOut = false
-    private val stockHomeRedirect = StockHomeRedirect(timer, { homeInFront }) { openHome() }
+    private val stockHomeRedirect = StockHomeRedirect(timer, SystemClock::elapsedRealtime, { homeInFront }) { openHome() }
     private val homeAfterKey = Runnable { stockHomeRedirect.redirect() }
 
     override fun onServiceConnected() {
@@ -497,12 +497,14 @@ public class KeyService : AccessibilityService() {
         if (stockHome.isEmpty() || window == null) return
         val stockPackage = window.packageName == config.stockHomeRedirect
         when {
-            stockPackage && window.className in stockHome -> stockHomeRedirect.redirect()
+            stockPackage && window.className in stockHome -> stockHomeRedirect.stockHomeCameUp()
 
-            // A view or dialog of the stock launcher, not one of its activities: its home screen is still in front.
-            stockPackage && !isActivity(window) -> Unit
+            window.packageName == ASSISTANT_PACKAGE -> stockHomeRedirect.deepLinkCameUp()
 
-            window != ownHome -> stockHomeRedirect.otherWindowCameUp()
+            // Another activity of the stock launcher is its deep link; a view or dialog of it leaves its home screen in front.
+            stockPackage -> if (isActivity(window)) stockHomeRedirect.deepLinkCameUp()
+
+            window != ownHome -> stockHomeRedirect.otherWindowCameUp(isActivity(window))
         }
     }
 
