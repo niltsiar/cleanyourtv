@@ -398,6 +398,32 @@ class KeyServiceTestContent :
                 started()?.action shouldBe LauncherIntents.VIEW_INPUTS
             }
 
+            test("with source panel service the input key opens the vendor panel and not the switcher") {
+                val panel = ComponentName("com.dalton.tv", "com.dalton.tv.SourceActivity")
+                packages.addActivityIfNotPresent(panel)
+                service.start(TvConfig(inputKeyKeycodes = listOf(4100), sourcePanelService = "com.dalton.tv/.SourceActivity"))
+
+                pressInputButton(4100) shouldBe (true to true)
+                started()?.component shouldBe panel
+                started().shouldBeNull()
+
+                device += 1
+                service.start(
+                    TvConfig(
+                        inputKeyKeycodes = listOf(4100),
+                        sourcePanelService = "com.tcl.tv/.SourcePanelService",
+                        sourcePanelAction = "com.tcl.SHOW",
+                        sourcePanelExtra = "command=7",
+                    ),
+                )
+                pressInputButton(4100) shouldBe (true to true)
+                val started = shadowOf(app).nextStartedService
+                started?.component shouldBe ComponentName("com.tcl.tv", "com.tcl.tv.SourcePanelService")
+                started?.action shouldBe "com.tcl.SHOW"
+                started?.getIntExtra("command", -1) shouldBe 7
+                started().shouldBeNull()
+            }
+
             test("the switcher request goes to homes own activity when no app answers it") {
                 shadowOf(app).checkActivities(true)
                 service.start(TvConfig(captureInputKeys = true))

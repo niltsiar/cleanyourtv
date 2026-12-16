@@ -26,6 +26,7 @@ import dev.niltsiar.tvhome.core.model.AppOpened
 import dev.niltsiar.tvhome.core.model.HouseSeedOwner
 import dev.niltsiar.tvhome.core.model.LauncherIntents
 import dev.niltsiar.tvhome.core.model.startActivitySafely
+import dev.niltsiar.tvhome.data.inputs.openSourcePanel
 import dev.niltsiar.tvhome.data.system.SystemSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -435,8 +436,13 @@ public class KeyService : AccessibilityService() {
         if (!opened) Toast.makeText(this, R.string.not_available, Toast.LENGTH_SHORT).show()
     }
 
-    /** The system's input switcher, which the TV's Live TV app or Home answers; on its own it does nothing once the stock launcher is disabled. */
+    /**
+     * The TV's own source panel with source_panel_service, else the system's input switcher, which the TV's Live TV app or
+     * Home answers; on its own it does nothing once the stock launcher is disabled. A panel that does not start (a theme
+     * copied from another model, a firmware update) leaves it to the switcher.
+     */
     private fun openInputSwitcher() {
+        if (openSourcePanel(this, config.sourcePanelService, config.sourcePanelAction, config.sourcePanelExtra)) return
         try {
             startActivity(Intent(LauncherIntents.VIEW_INPUTS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         } catch (e: ActivityNotFoundException) {

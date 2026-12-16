@@ -18,11 +18,15 @@ private const val TAG = "TvHome.Inputs"
  * activity on sets whose panel is a dialog (BYINTEK U4's QuickSourceActivity). `source_panel_extra` is one int extra,
  * "name=value". Null without a source_panel_service.
  */
-internal fun sourcePanelIntent(config: TvConfig): Intent? {
-    val service = config.sourcePanelService ?: return null
-    val intent = Intent(config.sourcePanelAction.orEmpty())
+internal fun sourcePanelIntent(
+    service: String?,
+    action: String?,
+    extra: String?,
+): Intent? {
+    if (service == null) return null
+    val intent = Intent(action.orEmpty())
     ComponentName.unflattenFromString(service)?.let(intent::setComponent)
-    val extra = config.sourcePanelExtra.orEmpty()
+    if (extra == null) return intent
     val equals = extra.indexOf('=')
     if (equals > 0) {
         extra
@@ -32,6 +36,30 @@ internal fun sourcePanelIntent(config: TvConfig): Intent? {
             ?.let { intent.putExtra(extra.substring(0, equals).trim(), it) }
     }
     return intent
+}
+
+/**
+ * Opens the TV's source panel, from Home's Inputs list or the remote's Input key. False without a source_panel_service, or
+ * when the panel did not start.
+ */
+public fun openSourcePanel(
+    context: Context,
+    service: String?,
+    action: String?,
+    extra: String?,
+): Boolean {
+    val intent = sourcePanelIntent(service, action, extra) ?: return false
+    return try {
+        if (context.packageManager.resolveActivity(intent, 0) != null) {
+            context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            true
+        } else {
+            context.startService(intent) != null
+        }
+    } catch (e: RuntimeException) {
+        Log.w(TAG, "cannot open the source panel: $e")
+        false
+    }
 }
 
 /** Opens what an Inputs menu row, or a tile with a launch_actions "input:<id>", stands for. */
@@ -65,20 +93,8 @@ public class InputLauncher(
         return start(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
-    private fun openSourcePanel(): Boolean {
-        val intent = sourcePanelIntent(config.value) ?: return false
-        return try {
-            if (appContext.packageManager.resolveActivity(intent, 0) != null) {
-                appContext.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            } else {
-                appContext.startService(intent)
-            }
-            true
-        } catch (e: RuntimeException) {
-            Log.w(TAG, "cannot open the source panel: $e")
-            false
-        }
-    }
+    private fun openSourcePanel(): Boolean =
+        config.value.let { openSourcePanel(appContext, it.sourcePanelService, it.sourcePanelAction, it.sourcePanelExtra) }
 
     private fun start(intent: Intent): Boolean =
         try {
