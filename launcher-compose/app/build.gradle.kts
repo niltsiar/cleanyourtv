@@ -13,6 +13,8 @@ android {
         // Xiaomi: docs/devices/xiaomi-mitv-aetp0-dofus.md (com.ts.launcher).
         // ColorOS TV: docs/devices/oppo-k9-55-oppocnm632.md (com.oneplus.tv.launcher2).
         applicationId = providers.gradleProperty("launcherApplicationId").getOrElse("dev.niltsiar.tvhome")
+        // -PbootListing=true builds BootListing enabled, for Hisense's Launch Management (see the manifest).
+        manifestPlaceholders["bootListing"] = providers.gradleProperty("bootListing").getOrElse("false")
         versionCode = 1
         versionName = "0.1.0"
     }

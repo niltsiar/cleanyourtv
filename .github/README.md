@@ -194,6 +194,11 @@ sets `stock_home_redirect`.
 `scripts/switch-home.sh old` makes the Java launcher Home again. Read the first lines of the script for its options
 before you run it. To push another theme, run the `tools/theme.sh` line again from the repository root.
 
+On a Hisense TV where the key service does not come back after a restart (`songshan`, Android 11), build with
+`./gradlew :app:assembleRelease -PbootListing=true`. TV Home then declares a boot receiver that does nothing, so
+Device Assistant > App Manager > Self-launched applications lists it and you can switch it on there. Other builds
+declare that receiver disabled.
+
 Optional: for App highlights posters from the web, build and install the poster helper in `launcher-compose`. Build it
 in the same checkout, on the same machine, as TV Home: Home sends poster addresses only to a helper signed with its own
 key, and a helper signed with another key does not install next to it.

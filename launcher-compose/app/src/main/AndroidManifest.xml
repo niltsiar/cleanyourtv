@@ -30,6 +30,8 @@
     <!-- The app shelf (app_shelf) reads the TV provider's Watch Next rows and preview channels. A runtime permission:
          Launcher settings asks for it when the option is turned on. -->
     <uses-permission android:name="android.permission.READ_TV_LISTINGS" />
+    <!-- Only so Hisense's Launch Management can list the launcher (BootListing below); nothing runs at boot. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- YaOS (Yandex TV OS): HDMI, AV and the tuner all play in com.yandex.tv.live, whose activities require
          this permission (protection level normal, so it is granted at install). Ignored on other TVs. -->
     <uses-permission android:name="yandex.tv.permission.ACCESS_TV_SOURCE" />
@@ -189,5 +191,19 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </service>
+
+        <!-- Does nothing. Hisense songshan (Android 11) lets a third-party app's process start in the background, which the
+             key service needs after a restart, only when the app is switched on in Device Assistant > App Manager >
+             Self-launched applications, and that screen lists only apps with a BOOT_COMPLETED receiver that the manifest
+             declares enabled; the state an app sets at run time does not count. So it is disabled in every build but one
+             made with -PbootListing=true, and changes nothing on other TVs. -->
+        <receiver
+            android:name=".BootListing"
+            android:enabled="${bootListing}"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>
