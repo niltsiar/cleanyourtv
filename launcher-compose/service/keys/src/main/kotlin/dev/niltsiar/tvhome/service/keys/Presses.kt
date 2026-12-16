@@ -15,6 +15,9 @@ internal class Presses(
         var downAt = -1L
         var upAt = -1L
         var fired = false
+
+        /** From down() until up(): a DOWN can carry the event time of the UP before it, so times cannot tell. */
+        var sawDown = false
         var hold: Runnable? = null
 
         /** The owners that saw this DOWN while its hold is pending, each with the way it opens a target. */
@@ -41,6 +44,7 @@ internal class Presses(
         press.hold?.let(timer::cancel) // its UP never came
         press.downAt = eventTime
         press.fired = false
+        press.sawDown = true
         press.hold = null
         press.owners.clear()
         if (holdTarget == null) return
@@ -68,6 +72,9 @@ internal class Presses(
         }
     }
 
+    /** True when this button's current or last press ran its hold entry, from the timer or on its release. */
+    fun held(button: String): Boolean = buttons[button]?.fired == true
+
     fun up(
         button: String,
         eventTime: Long,
@@ -79,7 +86,8 @@ internal class Presses(
     ) {
         val press = buttons.getOrPut(button) { Press() }
         if (press.upAt == eventTime) return
-        val sawDown = press.downAt > press.upAt
+        val sawDown = press.sawDown
+        press.sawDown = false
         press.upAt = eventTime
         press.hold?.let {
             timer.cancel(it)
@@ -88,7 +96,9 @@ internal class Presses(
         }
         if (canceled || (sawDown && press.fired)) return
         // Without its DOWN (the service started while the button was held), the event's own down time will do.
-        tapOrHold(tapTarget, holdTarget, eventTime - (if (sawDown) press.downAt else downTime))?.let(open)
+        val heldMs = eventTime - (if (sawDown) press.downAt else downTime)
+        press.fired = holdTarget != null && heldMs >= HOLD_MS
+        tapOrHold(tapTarget, holdTarget, heldMs)?.let(open)
     }
 }
 
@@ -121,7 +131,7 @@ internal fun handleAppKey(
     open: (String) -> Unit,
 ): Boolean {
     if (tapTarget == null && holdTarget == null) return false
-    val button = "${event.deviceId}:${event.keyCode}:${event.scanCode}"
+    val button = buttonOf(event)
     when (event.action) {
         KeyEvent.ACTION_DOWN -> {
             SharedPresses.presses.down(button, event.eventTime, event.repeatCount, holdTarget, owner, open)
@@ -133,3 +143,12 @@ internal fun handleAppKey(
     }
     return true
 }
+
+/**
+ * True when the press [event] belongs to has run its hold entry, asked after [handleAppKey] saw the event. For a caller
+ * that keeps the tap for itself (Home with home_long_press_home): the event's own down time can be another key's, and an
+ * UP sent before [HOLD_MS] can arrive after the hold ran.
+ */
+internal fun heldPress(event: KeyEvent): Boolean = SharedPresses.presses.held(buttonOf(event))
+
+private fun buttonOf(event: KeyEvent) = "${event.deviceId}:${event.keyCode}:${event.scanCode}"

@@ -609,6 +609,55 @@ class KeyServiceTestContent :
                 service.handleKey(key(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_HOME, at = 2_000)).shouldBeFalse()
             }
 
+            test("with home long press home a hold only home entry leaves the tap to home and runs on a held press") {
+                installLeanbackApp("org.xbmc.kodi")
+                service.start(TvConfig(homeLongPressHome = true, appKeys = listOf("hold:${KeyEvent.KEYCODE_HOME}:org.xbmc.kodi")))
+
+                tap(KeyEvent.KEYCODE_HOME).shouldBeTrue()
+                openedLauncher().shouldBeTrue()
+                started().shouldBeNull()
+
+                device += 1
+                service.handleKey(key(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_HOME)).shouldBeTrue()
+                idleFor(HOLD_MS)
+                started()?.component?.packageName shouldBe "org.xbmc.kodi"
+                service.handleKey(key(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_HOME, at = 1_000 + HOLD_MS + 100)).shouldBeTrue()
+                started().shouldBeNull()
+            }
+
+            test("a home press that ran its hold entry does not open home whatever down time its release reports") {
+                installLeanbackApp("org.xbmc.kodi")
+                service.start(TvConfig(homeLongPressHome = true, appKeys = listOf("hold:${KeyEvent.KEYCODE_HOME}:org.xbmc.kodi")))
+
+                service.handleKey(key(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_HOME))
+                idleFor(HOLD_MS)
+                started()?.component?.packageName shouldBe "org.xbmc.kodi"
+                // A D-pad key went down while Home was held: Home's UP reports that key's down time, 50 ms before it.
+                service.handleKey(key(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_HOME, downAt = 1_550, at = 1_600)).shouldBeTrue()
+                started().shouldBeNull()
+            }
+
+            test("only a hold only home entry with home long press home leaves the tap to home") {
+                installLeanbackApp("com.netflix.ninja")
+                installLeanbackApp("org.xbmc.kodi")
+                val home = KeyEvent.KEYCODE_HOME
+
+                service.start(TvConfig(appKeys = listOf("hold:$home:org.xbmc.kodi")))
+                withClue("switch off") { tap(home).shouldBeTrue() }
+                withClue("switch off") { started().shouldBeNull() }
+
+                device += 1
+                service.start(TvConfig(homeLongPressHome = true, appKeys = listOf("$home:com.netflix.ninja", "hold:$home:org.xbmc.kodi")))
+                tap(home).shouldBeTrue()
+                withClue("tap entry on home") { started()?.component?.packageName shouldBe "com.netflix.ninja" }
+                started().shouldBeNull()
+
+                device += 1
+                service.start(TvConfig(homeLongPressHome = true, appKeys = listOf("hold:190:org.xbmc.kodi")))
+                tap(190).shouldBeTrue()
+                withClue("hold only entry on another key") { started().shouldBeNull() }
+            }
+
             test("key filter false drops the filter flag true sets it again and a redirect asks for window events") {
                 val filtering = AccessibilityServiceInfo().apply { flags = AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS }
 

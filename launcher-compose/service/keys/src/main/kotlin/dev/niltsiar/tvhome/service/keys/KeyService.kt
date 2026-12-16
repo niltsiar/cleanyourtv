@@ -363,7 +363,8 @@ public class KeyService : AccessibilityService() {
     /**
      * The order matters: a key while the quick panel shows, a volume key, then a scancode entry (more specific than any
      * keycode), keycode entries, the Settings key, the Home keys (quick_panel first), the Input button. A keycode entry with a tap target wins over the Settings keycodes but not over a
-     * button named in settings_key_scancodes; a "hold:" entry alone leaves the tap to Settings and still runs its hold.
+     * button named in settings_key_scancodes; a "hold:" entry alone leaves the tap to Settings and still runs its hold. With
+     * home_long_press_home, a "hold:" entry alone on Home runs on a held press and leaves the tap to Home.
      */
     internal fun handleKey(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN) powerOn?.onKeyDown(event.keyCode)
@@ -375,6 +376,11 @@ public class KeyService : AccessibilityService() {
         val settingsKey = isSettingsKey(event)
         val tap = keys.keyTap(event.keyCode, frontPackage)
         val hold = keys.holdKeycodes[event.keyCode]
+        if (config.homeLongPressHome && event.keyCode == KeyEvent.KEYCODE_HOME && tap == null && hold != null) {
+            handleAppKey(event, null, hold, this, launch)
+            if (released(event) && !heldPress(event)) openHome()
+            return true
+        }
         if ((!settingsKey || (tap != null && event.scanCode !in config.settingsKeyScancodes)) &&
             handleAppKey(event, tap, hold, this, launch)
         ) {

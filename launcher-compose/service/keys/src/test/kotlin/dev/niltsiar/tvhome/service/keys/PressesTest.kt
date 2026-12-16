@@ -1,6 +1,8 @@
 package dev.niltsiar.tvhome.service.keys
 
 import de.infix.testBalloon.framework.core.testSuite
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 
@@ -139,6 +141,80 @@ val PressesTest by testSuite {
         remote.up("1:190:0", 1100, 1000, "tap", "hold")
         remote.up("1:191:0", 1700, 1000, "tap", "hold")
         remote.opened shouldBe listOf("tap", "hold")
+    }
+
+    test("a hold whose down has the event time of the previous up runs once") {
+        val remote = Remote()
+        remote.down("1:190:0", 1000, "hold")
+        remote.holdTimeout()
+        remote.up("1:190:0", 1800, 1000, "tap", "hold")
+        remote.down("1:190:0", 1800, "hold")
+        remote.holdTimeout()
+        remote.up("1:190:0", 2600, 1800, "tap", "hold")
+        remote.opened shouldBe listOf("hold", "hold")
+    }
+
+    test("a tap whose down has the event time of the previous up runs once") {
+        val remote = Remote()
+        remote.down("1:190:0", 1000, "hold")
+        remote.up("1:190:0", 1100, 1000, "tap", "hold")
+        remote.down("1:190:0", 1100, "hold")
+        remote.up("1:190:0", 1200, 1100, "tap", "hold")
+        remote.opened shouldBe listOf("tap", "tap")
+    }
+
+    test("a tap is not held") {
+        val remote = Remote()
+        remote.down("1:3:0", 1000, "hold")
+        remote.up("1:3:0", 1217, 1000, null, "hold")
+        remote.presses.held("1:3:0").shouldBeFalse()
+    }
+
+    test("a press is held once its hold ran whatever its release reports") {
+        // Home held, its hold runs, then a D-pad key goes down at 1550: Home's UP can report that down time.
+        val chorded = Remote()
+        chorded.down("1:3:0", 1000, "hold")
+        chorded.presses.held("1:3:0").shouldBeFalse()
+        chorded.holdTimeout()
+        chorded.presses.held("1:3:0").shouldBeTrue()
+        chorded.up("1:3:0", 1600, 1550, null, "hold")
+        chorded.presses.held("1:3:0").shouldBeTrue()
+        // Released after 490 ms, but the timer ran before that UP was delivered.
+        val late = Remote()
+        late.down("1:3:0", 1000, "hold")
+        late.holdTimeout()
+        late.up("1:3:0", 1490, 1000, null, "hold")
+        late.presses.held("1:3:0").shouldBeTrue()
+        late.opened shouldBe listOf("hold")
+    }
+
+    test("a release at the deadline ahead of the timer is held") {
+        val remote = Remote()
+        remote.down("1:3:0", 1000, "hold")
+        remote.up("1:3:0", 1000 + HOLD_MS, 1000, null, "hold")
+        remote.presses.held("1:3:0").shouldBeTrue()
+        remote.opened shouldBe listOf("hold")
+    }
+
+    test("the next press starts unheld") {
+        val remote = Remote()
+        remote.down("1:3:0", 1000, "hold")
+        remote.holdTimeout()
+        remote.up("1:3:0", 1800, 1000, null, "hold")
+        remote.down("1:3:0", 2000, "hold")
+        remote.presses.held("1:3:0").shouldBeFalse()
+        remote.up("1:3:0", 2100, 2000, null, "hold")
+        remote.presses.held("1:3:0").shouldBeFalse()
+    }
+
+    test("a release without its down is held by the events down time") {
+        val remote = Remote()
+        remote.presses.held("1:3:0").shouldBeFalse()
+        remote.up("1:3:0", 1700, 1000, null, "hold")
+        remote.presses.held("1:3:0").shouldBeTrue()
+        // The earlier held press must not make this tap read as held.
+        remote.up("1:3:0", 2100, 2000, null, "hold")
+        remote.presses.held("1:3:0").shouldBeFalse()
     }
 
     test("a key with only a hold entry does nothing on a tap") {
