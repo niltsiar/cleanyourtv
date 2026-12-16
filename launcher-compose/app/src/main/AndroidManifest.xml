@@ -42,6 +42,8 @@
     <uses-permission android:name="dev.niltsiar.tvhome.posters.permission.READ_POSTERS" />
 
     <queries>
+        <!-- Fire TV: the Appstore has only a LAUNCHER activity, so Home finds its tile by its FIND_LAUNCH action. -->
+        <package android:name="com.amazon.venezia" />
         <!-- The standard settings handlers, so package visibility doesn't hide them and send the pills to a vendor fallback by mistake. -->
         <intent>
             <action android:name="android.settings.SETTINGS" />

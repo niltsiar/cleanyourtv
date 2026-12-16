@@ -35,3 +35,37 @@ internal fun installTvApp(
         addIntentFilterForActivity(component, IntentFilter(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER) })
     }
 }
+
+/** The Fire TV Appstore's tile key in [installAppstore]. */
+internal const val APPSTORE_KEY = "com.amazon.venezia/.Store"
+
+/**
+ * Installs the Fire TV Appstore as Fire OS has it: no LEANBACK_LAUNCHER activity, only a LAUNCHER one, `.Store`, that also
+ * answers FIND_LAUNCH.
+ */
+internal fun installAppstore(context: Context) {
+    val component = ComponentName(AMAZON_STORE, "$AMAZON_STORE.Store")
+    val application = ApplicationInfo().apply { packageName = AMAZON_STORE }
+    val activity =
+        ActivityInfo().apply {
+            packageName = AMAZON_STORE
+            name = component.className
+            exported = true
+            applicationInfo = application
+            nonLocalizedLabel = "Appstore"
+        }
+    shadowOf(context.packageManager).apply {
+        installPackage(
+            PackageInfo().apply {
+                packageName = AMAZON_STORE
+                applicationInfo = application
+            },
+        )
+        addOrUpdateActivity(activity)
+        addIntentFilterForActivity(component, IntentFilter(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_LAUNCHER) })
+        addIntentFilterForActivity(
+            component,
+            IntentFilter("com.amazon.venezia.ade.FIND_LAUNCH").apply { addCategory(Intent.CATEGORY_DEFAULT) },
+        )
+    }
+}

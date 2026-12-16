@@ -339,7 +339,12 @@ public class PackageManagerAppsProvider(
         val pm = context.packageManager
         val since = packageSequence ?: 0
         packageSequence = pm.getChangedPackages(since)?.sequenceNumber ?: since
-        val leanback = pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER), 0)
+        val leanback =
+            pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER), 0).toMutableList()
+        // The Fire TV Appstore has no leanback activity: its FIND_LAUNCH one stands in.
+        if (leanback.none { it.activityInfo.packageName == AMAZON_STORE }) {
+            pm.resolveActivity(Intent(AMAZON_STORE_ACTION).setPackage(AMAZON_STORE), 0)?.let(leanback::add)
+        }
         val tvPackages = leanback.mapTo(HashSet()) { it.activityInfo.packageName }
         val homePackages =
             pm

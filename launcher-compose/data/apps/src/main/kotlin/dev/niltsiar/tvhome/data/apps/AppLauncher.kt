@@ -16,6 +16,10 @@ import kotlinx.coroutines.flow.StateFlow
 private const val TAG = "TvHome.Launch"
 private const val VIEW_PREFIX = "view:"
 
+/** The Fire TV Appstore, which has a LAUNCHER activity only and answers [AMAZON_STORE_ACTION] instead. */
+internal const val AMAZON_STORE = "com.amazon.venezia"
+internal const val AMAZON_STORE_ACTION = "com.amazon.venezia.ade.FIND_LAUNCH"
+
 /** What Home's own launch of a tile came to; the caller turns it into a screen change or a toast. */
 public sealed interface LaunchResult {
     /** The tile's launch_actions value is "input:<id>": nothing was started, the caller switches to [target]. */
@@ -84,13 +88,19 @@ public class AppLauncher(
         lastOpened.record(component.flattenToShortString())
     }
 
-    /** True when the system accepted the launch. */
+    /** True when the system accepted the launch. Without a launch_actions entry the Appstore opens by [AMAZON_STORE_ACTION]. */
     public fun launch(
         app: AppEntry,
         useLaunchAction: Boolean = true,
     ): Boolean {
+        val action =
+            if (useLaunchAction) {
+                config.value.launchActions[app.packageName] ?: AMAZON_STORE_ACTION.takeIf { app.packageName == AMAZON_STORE }
+            } else {
+                null
+            }
         val intent =
-            launchIntent(app, if (useLaunchAction) config.value.launchActions[app.packageName] else null) {
+            launchIntent(app, action) {
                 context.packageManager.resolveActivity(it, 0) !=
                     null
             }

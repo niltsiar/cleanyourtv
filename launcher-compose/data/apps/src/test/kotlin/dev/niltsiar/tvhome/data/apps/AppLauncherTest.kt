@@ -203,6 +203,23 @@ class AppLauncherTestContent :
                 shadowOf(context).nextStartedActivity.component?.className shouldBe "com.shop.Main"
             }
 
+            test("the Fire TV Appstore tile opens with its FIND_LAUNCH action and a launch_actions entry wins over it") {
+                installAppstore(context)
+                shadowOf(context.packageManager).addIntentFilterForActivity(
+                    ComponentName(AMAZON_STORE, "$AMAZON_STORE.Store"),
+                    IntentFilter("$AMAZON_STORE.DEALS").apply { addCategory(Intent.CATEGORY_DEFAULT) },
+                )
+                val store = AppEntry(key = APPSTORE_KEY, packageName = AMAZON_STORE, label = "Appstore", leanback = true)
+
+                launcher().open(store) shouldBe LaunchResult.Opened
+                val found = shadowOf(context).nextStartedActivity
+                found.action shouldBe "com.amazon.venezia.ade.FIND_LAUNCH"
+                found.`package` shouldBe AMAZON_STORE
+
+                launcher(mapOf(AMAZON_STORE to "$AMAZON_STORE.DEALS")).open(store) shouldBe LaunchResult.Opened
+                shadowOf(context).nextStartedActivity.action shouldBe "$AMAZON_STORE.DEALS"
+            }
+
             test("a tile that cannot start reports it and is not noted") {
                 val result = launcher().open(tile.copy(key = "not a component"))
 
