@@ -19,7 +19,7 @@ import java.io.FileNotFoundException
  *   content delete --uri content://<applicationId>.theme/wallpapers      (every image in the collection)
  */
 public class ThemeProvider : ContentProvider() {
-    private fun themeDir(): File? = context?.getExternalFilesDir(null)
+    private fun themeDir(): File? = context?.themeFolder()
 
     @Throws(FileNotFoundException::class)
     private fun file(uri: Uri): File {

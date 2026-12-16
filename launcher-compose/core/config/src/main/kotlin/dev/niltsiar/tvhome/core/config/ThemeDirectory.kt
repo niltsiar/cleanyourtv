@@ -18,7 +18,7 @@ public class ThemeDirectory(
     private val context: Context,
 ) {
     /** Null while external storage is unavailable. */
-    public val dir: File? get() = context.getExternalFilesDir(null)
+    public val dir: File? get() = context.themeFolder()
     public val wallpaperFile: File? get() = dir?.resolve(ThemeFiles.WALLPAPER_JPG)
     public val wallpapersFolder: File? get() = dir?.resolve(ThemeFiles.WALLPAPERS)
 
@@ -50,6 +50,20 @@ public class ThemeDirectory(
         return parsed
     }
 }
+
+/**
+ * The theme folder: the app's folder on primary storage once it exists, else [fallback]. getExternalFilesDir() also
+ * creates the folder on every mounted volume, and a read-only NTFS USB drive stalled that for about 48 s at every cold
+ * start (TCL G10, Google TV 14); it still runs on the first start after an install and while storage is not mounted.
+ */
+internal fun themeFolder(
+    primary: File,
+    fallback: () -> File?,
+): File? = if (primary.isDirectory) primary else fallback()
+
+@Suppress("DEPRECATION") // the path getExternalFilesDir(null) gives on primary storage, without its call
+internal fun Context.themeFolder(): File? =
+    themeFolder(File(Environment.getExternalStorageDirectory(), "Android/data/$packageName/files")) { getExternalFilesDir(null) }
 
 /** [value] identifies the theme on disk; [pushed] is true when tools/theme.sh left a revision. */
 internal class ThemeSignature(

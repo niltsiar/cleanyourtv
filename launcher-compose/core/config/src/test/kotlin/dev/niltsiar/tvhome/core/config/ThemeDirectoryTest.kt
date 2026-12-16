@@ -36,5 +36,19 @@ val ThemeDirectoryTest by testSuite {
             parsed.overlayApplied.shouldBeFalse()
             copy.exists().shouldBeFalse()
         }
+
+        test("an existing primary theme folder skips getExternalFilesDir") {
+            val primary = folder.newFolder("files")
+
+            themeFolder(primary) { throw AssertionError("getExternalFilesDir must not run when the folder exists") } shouldBe primary
+        }
+
+        test("a missing primary theme folder or a file in its place asks getExternalFilesDir") {
+            val fallback = folder.root.resolve("fallback")
+
+            themeFolder(folder.root.resolve("missing")) { fallback } shouldBe fallback
+            themeFolder(folder.newFile("files")) { fallback } shouldBe fallback
+            themeFolder(folder.root.resolve("missing")) { null } shouldBe null
+        }
     }
 }
