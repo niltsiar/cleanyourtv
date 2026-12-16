@@ -2,13 +2,18 @@ package dev.niltsiar.tvhome.feature.clock
 
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.getAlignmentLinePosition
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.LayoutDirection
 import de.infix.testBalloon.framework.core.JUnit4RulesContext
@@ -21,7 +26,9 @@ import dev.niltsiar.tvhome.core.config.Look
 import dev.niltsiar.tvhome.core.designsystem.Motion
 import dev.niltsiar.tvhome.core.designsystem.TvTheme
 import io.kotest.assertions.withClue
+import io.kotest.matchers.comparables.shouldBeGreaterThan
 import io.kotest.matchers.comparables.shouldBeLessThanOrEqualTo
+import io.kotest.matchers.floats.plusOrMinus
 import io.kotest.matchers.shouldBe
 import kotlin.random.Random
 
@@ -80,6 +87,48 @@ class ClockSceneTestContent :
                     }
                 }
                 baseline("PM") shouldBe baseline("41")
+            }
+
+            test("the date is centred under the time line in both looks with or without am pm and in a right to left layout") {
+                compose.mainClock.autoAdvance = false
+                val wide = face.copy(date = "Wednesday  4 November 2026, the forty-fifth week of the year")
+                var shown by mutableStateOf(face)
+                var look by mutableStateOf(Look.Glass)
+                var direction by mutableStateOf(LayoutDirection.Ltr)
+                compose.setContent {
+                    TvTheme(look = look) {
+                        CompositionLocalProvider(LocalLayoutDirection provides direction) {
+                            ClockScene(shown, glow = true, picture = null, random = Random(2))
+                        }
+                    }
+                }
+                val parts = listOf("clock:hours", "clock:colon", "clock:minutes", "clock:am_pm")
+
+                for (l in listOf(Look.Glass, Look.Expressive)) {
+                    for (d in listOf(LayoutDirection.Ltr, LayoutDirection.Rtl)) {
+                        for (f in listOf(face, face.copy(amPm = ""), wide)) {
+                            look = l
+                            direction = d
+                            shown = f
+                            compose.mainClock.advanceTimeByFrame()
+                            compose.waitForIdle()
+                            val time =
+                                parts
+                                    .filter { compose.onAllNodesWithTag(it).fetchSemanticsNodes().isNotEmpty() }
+                                    .map { compose.onNodeWithTag(it).getBoundsInRoot() }
+                            val left = time.minOf { it.left }
+                            val right = time.maxOf { it.right }
+                            val date = compose.onNodeWithTag("clock:date").getBoundsInRoot()
+                            val pixel = 1f / compose.density.density
+                            withClue(
+                                "$l $d ${f.amPm.ifEmpty { "24 h" }} '${f.date}': time $left..$right, date ${date.left}..${date.right}",
+                            ) {
+                                ((date.left + date.right) / 2).value shouldBe (((left + right) / 2).value plusOrMinus pixel)
+                                if (f == wide) (date.right - date.left) shouldBeGreaterThan (right - left)
+                            }
+                        }
+                    }
+                }
             }
 
             test("in Expressive with reduced motion the screensaver asks for no frame at rest and goes idle through a shape change") {

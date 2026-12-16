@@ -19,6 +19,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -152,7 +153,10 @@ private fun DrawScope.clockCenter(
     spot: Spot,
 ): Offset = IntSize(size.width.toInt(), size.height.toInt()).centerOf(IntSize(clockSize[0], clockSize[1]), spot)
 
-/** The time over the date. The hours, colon and minutes read left to right in a right-to-left layout too; the rest mirrors. */
+/**
+ * The time over the date, the two lines centred on one another. The hours, colon and minutes read left to right in a
+ * right-to-left layout too; the rest mirrors.
+ */
 @Composable
 private fun ClockText(
     face: ClockFace,
@@ -161,7 +165,7 @@ private fun ClockText(
     val typography = TvTheme.typography
     val colours = TvTheme.lookColors
     val breath = rememberColonBreath()
-    Column {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Row {
             val onBaseline = Modifier.alignByBaseline()
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -206,7 +210,7 @@ private fun ClockText(
             typography.screensaverDate,
             colours.screensaverDate,
             state,
-            Modifier.padding(start = 10.dp, top = 6.dp).testTag("clock:date"),
+            Modifier.padding(top = 6.dp).testTag("clock:date"),
         )
     }
 }
