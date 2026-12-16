@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="not_available">Ni na voljo na tem televizorju</string>
+    <string name="panel_sleep_off">Izklopljeno</string>
+    <string name="panel_sleep_minutes">%1$d min</string>
+    <string name="panel_inputs">Vhodi</string>
+    <string name="panel_launcher_settings">Nastavitve zaganjalnika</string>
+</resources>

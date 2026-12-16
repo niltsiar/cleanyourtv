@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="inputs">Vstupy</string>
+  <string name="live_tv">Televízia</string>
+  <string name="more_inputs">Ďalšie vstupy</string>
+  <string name="input_connected">Pripojené</string>
+  <string name="input_not_connected">Žiadne zariadenie</string>
+  <string name="wifi">Wi-Fi</string>
+  <string name="settings">Nastavenia</string>
+  <string name="library_entry">Knižnica aplikácií</string>
+  <string name="ethernet">Ethernet</string>
+  <string name="offline">Offline</string>
+  <string name="vpn">VPN</string>
+  <string name="vpn_off">VPN vypnutá</string>
+  <string name="good_morning">Dobré ráno</string>
+  <string name="good_afternoon">Dobré popoludnie</string>
+  <string name="good_evening">Dobrý večer</string>
+  <string name="good_forenoon">Dobrý deň</string>
+  <string name="good_night">Dobrú noc</string>
+  <string name="greeting_with_name">%1$s, %2$s</string>
+  <string name="last_opened">Naposledy otvorené %1$s</string>
+  <string name="app_info">Informácie o aplikácii</string>
+  <string name="native_settings">Systémové nastavenia</string>
+  <string name="tile_add_to_dock">Pridať do doku</string>
+  <string name="tile_replace_in_dock">Nahradiť inou aplikáciou</string>
+  <string name="tile_move">Presunúť</string>
+  <string name="tile_add_to_home">Pridať na domovskú obrazovku</string>
+  <string name="tile_remove_from_home">Odstrániť z domovskej obrazovky</string>
+  <string name="library_save_failed">Odkaz sa nepodarilo uložiť</string>
+  <string name="reorder">Zmeniť poradie aplikácií</string>
+  <string name="dock_edit_hint">Vyberte miesto v doku, ktoré chcete zmeniť, a stlačte OK. Späť ukončí úpravy.</string>
+  <string name="dock_edit_pick_place">Vyberte miesto v doku pre túto aplikáciu a stlačte OK. Späť zruší.</string>
+  <plurals name="library_app_count">
+    <item quantity="one">%1$d aplikácia</item>
+    <item quantity="few">%1$d aplikácie</item>
+    <item quantity="many">%1$d aplikácie</item>
+    <item quantity="other">%1$d aplikácií</item>
+  </plurals>
+  <string name="network_connected">Pripojené</string>
+  <string name="launcher_settings">Nastavenia spúšťača</string>
+  <string name="sleep_timer_off">Vypnuté</string>
+  <string name="sleep_timer_minutes">%1$d min</string>
+</resources>

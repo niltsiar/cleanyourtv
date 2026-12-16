@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Domov</string>
+    <string name="dream_name">Ura</string>
+    <string name="cant_open">Aplikacije %1$s ni mogoče odpreti</string>
+    <string name="not_available">Ni na voljo na tem televizorju</string>
+    <string name="no_inputs">Ni razpoložljivih vhodov</string>
+    <string name="order_not_saved">Novega vrstnega reda ni bilo mogoče shraniti</string>
+    <string name="date_format">EEEE, d. MMMM</string>
+</resources>

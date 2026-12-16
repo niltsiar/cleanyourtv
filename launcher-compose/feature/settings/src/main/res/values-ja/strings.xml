@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="settings_title">ランチャー設定</string>
+  <string name="settings_columns">1行あたりのアプリ数</string>
+  <string name="settings_rows_below_dock">ドックの下の行数</string>
+  <string name="settings_dock_opacity">ドック帯の不透明度</string>
+  <string name="settings_clock">時計</string>
+  <string name="settings_clock_system">システム</string>
+  <string name="settings_clock_12">12時間表示</string>
+  <string name="settings_clock_24">24時間表示</string>
+  <string name="settings_on">オン</string>
+  <string name="settings_off">オフ</string>
+  <string name="settings_group_library">アプリライブラリ</string>
+  <string name="settings_group_system">システム</string>
+  <string name="settings_follow_theme">テーマに従う（TV側の設定をリセット）</string>
+  <string name="settings_tv_settings">システム設定</string>
+  <string name="home_settings">既定のホームを選択</string>
+  <string name="settings_reorder">アプリを並べ替え</string>
+  <string name="open_on_start_label">起動時に開く</string>
+  <string name="wallpaper_label">壁紙</string>
+  <string name="wallpaper_none">なし</string>
+  <string name="wallpaper_applied">壁紙を変更しました</string>
+  <string name="wallpaper_theme_default">テーマの既定</string>
+  <string name="settings_shelf_none">なし</string>
+  <string name="settings_now_playing_unavailable">このTVでは使用できません</string>
+</resources>

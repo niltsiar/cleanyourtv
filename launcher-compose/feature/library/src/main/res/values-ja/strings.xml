@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app_library">アプリライブラリ</string>
+  <string name="library_empty">起動できるアプリがありません</string>
+  <string name="library_on_home">ホームにあり</string>
+  <string name="library_add_home">ホームに追加</string>
+  <string name="library_remove_shortcut">ホームから削除</string>
+  <string name="library_open">開く</string>
+  <string name="library_app_info">アプリ情報</string>
+  <string name="library_recent">新規</string>
+  <plurals name="library_app_count">
+    <item quantity="other">%1$d件のアプリ</item>
+  </plurals>
+</resources>

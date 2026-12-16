@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app_library">Knjižnica aplikacij</string>
+  <string name="library_empty">Ni najdenih aplikacij, ki jih je mogoče zagnati</string>
+  <string name="library_on_home">Na začetnem zaslonu</string>
+  <string name="library_add_home">Dodaj na začetni zaslon</string>
+  <string name="library_remove_shortcut">Odstrani z začetnega zaslona</string>
+  <string name="library_open">Odpri</string>
+  <string name="library_app_info">Podatki o aplikaciji</string>
+  <string name="library_recent">Nova</string>
+  <plurals name="library_app_count">
+    <item quantity="one">%1$d aplikacija</item>
+    <item quantity="two">%1$d aplikaciji</item>
+    <item quantity="few">%1$d aplikacije</item>
+    <item quantity="other">%1$d aplikacij</item>
+  </plurals>
+</resources>

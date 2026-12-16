@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="inputs">Vhodi</string>
+  <string name="live_tv">TV v živo</string>
+  <string name="more_inputs">Več vhodov</string>
+  <string name="input_connected">Povezano</string>
+  <string name="input_not_connected">Ni povezane naprave</string>
+  <string name="wifi">Wi-Fi</string>
+  <string name="settings">Nastavitve</string>
+  <string name="library_entry">Knjižnica aplikacij</string>
+  <string name="ethernet">Ethernet</string>
+  <string name="offline">Brez povezave</string>
+  <string name="vpn">VPN</string>
+  <string name="vpn_off">VPN izklopljen</string>
+  <string name="good_morning">Dobro jutro</string>
+  <string name="good_afternoon">Dober dan</string>
+  <string name="good_evening">Dober večer</string>
+  <string name="good_forenoon">Dober dan</string>
+  <string name="good_night">Lahko noč</string>
+  <string name="greeting_with_name">%1$s, %2$s</string>
+  <string name="last_opened">Nazadnje odprto: %1$s</string>
+  <string name="app_info">Podatki o aplikaciji</string>
+  <string name="native_settings">Nastavitve televizorja</string>
+  <string name="tile_add_to_dock">Dodaj med priljubljene</string>
+  <string name="tile_replace_in_dock">Zamenjaj z drugo aplikacijo</string>
+  <string name="tile_move">Premakni</string>
+  <string name="tile_add_to_home">Dodaj na začetni zaslon</string>
+  <string name="tile_remove_from_home">Odstrani z začetnega zaslona</string>
+  <string name="library_save_failed">Bližnjice ni bilo mogoče shraniti</string>
+  <string name="reorder">Prerazporedi aplikacije</string>
+  <string name="dock_edit_hint">Izberite mesto med priljubljenimi in pritisnite OK. Za konec pritisnite Nazaj.</string>
+  <string name="dock_edit_pick_place">Med priljubljenimi izberite mesto za aplikacijo in pritisnite OK. Za preklic pritisnite Nazaj.</string>
+  <plurals name="library_app_count">
+    <item quantity="one">%1$d aplikacija</item>
+    <item quantity="two">%1$d aplikaciji</item>
+    <item quantity="few">%1$d aplikacije</item>
+    <item quantity="other">%1$d aplikacij</item>
+  </plurals>
+  <string name="network_connected">Povezano</string>
+  <string name="launcher_settings">Nastavitve zaganjalnika</string>
+  <string name="sleep_timer_off">Izklopljeno</string>
+  <string name="sleep_timer_minutes">%1$d min</string>
+</resources>

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="inputs">入力</string>
+  <string name="live_tv">ライブTV</string>
+  <string name="more_inputs">その他の入力</string>
+  <string name="input_connected">接続済み</string>
+  <string name="input_not_connected">未接続</string>
+  <string name="wifi">Wi-Fi</string>
+  <string name="settings">設定</string>
+  <string name="library_entry">アプリライブラリ</string>
+  <string name="ethernet">有線LAN</string>
+  <string name="offline">オフライン</string>
+  <string name="vpn">VPN</string>
+  <string name="vpn_off">VPN オフ</string>
+  <string name="good_morning">おはようございます</string>
+  <string name="good_afternoon">こんにちは</string>
+  <string name="good_evening">こんばんは</string>
+  <string name="good_forenoon">おはようございます</string>
+  <string name="good_night">おやすみなさい</string>
+  <string name="greeting_with_name">%1$s、%2$s</string>
+  <string name="last_opened">最後に開いたのは%1$s</string>
+  <string name="app_info">アプリ情報</string>
+  <string name="native_settings">TV本体の設定</string>
+  <string name="tile_add_to_dock">ドックに追加</string>
+  <string name="tile_replace_in_dock">別のアプリに置き換え</string>
+  <string name="tile_move">移動</string>
+  <string name="tile_add_to_home">ホームに追加</string>
+  <string name="tile_remove_from_home">ホームから削除</string>
+  <string name="library_save_failed">ショートカットを保存できませんでした</string>
+  <string name="reorder">アプリを並べ替え</string>
+  <string name="dock_edit_hint">変更するドックの位置を選んでOKを押してください。戻るで終了します。</string>
+  <string name="dock_edit_pick_place">このアプリを置くドックの位置を選んでOKを押してください。戻るでキャンセルします。</string>
+  <plurals name="library_app_count">
+    <item quantity="other">%1$d件のアプリ</item>
+  </plurals>
+  <string name="network_connected">接続済み</string>
+  <string name="launcher_settings">ランチャー設定</string>
+  <string name="sleep_timer_off">オフ</string>
+  <string name="sleep_timer_minutes">%1$d分</string>
+</resources>

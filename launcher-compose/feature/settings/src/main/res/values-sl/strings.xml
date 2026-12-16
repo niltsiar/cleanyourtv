@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="settings_title">Nastavitve zaganjalnika</string>
+  <string name="settings_columns">Število aplikacij v vrstici</string>
+  <string name="settings_rows_below_dock">Vrstice pod priljubljenimi</string>
+  <string name="settings_dock_opacity">Neprosojnost ozadja priljubljenih</string>
+  <string name="settings_clock">Ura</string>
+  <string name="settings_clock_system">Sistemski</string>
+  <string name="settings_clock_12">12-urni</string>
+  <string name="settings_clock_24">24-urni</string>
+  <string name="settings_on">Vklopljeno</string>
+  <string name="settings_off">Izklopljeno</string>
+  <string name="settings_group_library">Knjižnica aplikacij</string>
+  <string name="settings_group_system">Sistemski</string>
+  <string name="settings_follow_theme">Uporabi nastavitve teme (ponastavi izbire)</string>
+  <string name="settings_tv_settings">Sistemske nastavitve televizorja</string>
+  <string name="home_settings">Izberi privzeti začetni zaslon</string>
+  <string name="settings_reorder">Prerazporedi aplikacije</string>
+  <string name="open_on_start_label">Odpri ob zagonu</string>
+  <string name="wallpaper_label">Ozadje</string>
+  <string name="wallpaper_none">Brez</string>
+  <string name="wallpaper_applied">Ozadje je spremenjeno</string>
+  <string name="wallpaper_theme_default">Privzeto ozadje teme</string>
+  <string name="settings_shelf_none">Brez</string>
+  <string name="settings_now_playing_unavailable">Ni na voljo na tem televizorju</string>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Domov</string>
+    <string name="dream_name">Hodiny</string>
+    <string name="cant_open">%1$s sa nedá otvoriť</string>
+    <string name="not_available">Na tomto televízore nie je k dispozícii</string>
+    <string name="no_inputs">Nenašli sa žiadne vstupy</string>
+    <string name="order_not_saved">Nové poradie sa nepodarilo uložiť</string>
+    <string name="date_format">EEEE  d. MMMM</string>
+</resources>

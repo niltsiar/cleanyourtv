@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Αρχική</string>
+    <string name="dream_name">Ρολόι</string>
+    <string name="cant_open">Δεν είναι δυνατό το άνοιγμα του %1$s</string>
+    <string name="not_available">Δεν είναι διαθέσιμο σε αυτή την TV</string>
+    <string name="no_inputs">Δεν βρέθηκαν είσοδοι</string>
+    <string name="order_not_saved">Δεν ήταν δυνατή η αποθήκευση της νέας σειράς</string>
+    <string name="date_format">EEEE d MMMM</string>
+</resources>

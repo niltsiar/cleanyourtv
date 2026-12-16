@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="not_available">Δεν είναι διαθέσιμο σε αυτή την TV</string>
+    <string name="panel_sleep_off">Ανενεργό</string>
+    <string name="panel_sleep_minutes">%1$d λεπτά</string>
+    <string name="panel_inputs">Είσοδοι</string>
+    <string name="panel_launcher_settings">Ρυθμίσεις εκκίνησης</string>
+</resources>

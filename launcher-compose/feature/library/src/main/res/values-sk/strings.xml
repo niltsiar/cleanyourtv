@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app_library">Knižnica aplikácií</string>
+  <string name="library_empty">Nenašli sa žiadne spustiteľné aplikácie</string>
+  <string name="library_on_home">Na domovskej obrazovke</string>
+  <string name="library_add_home">Pridať na domovskú obrazovku</string>
+  <string name="library_remove_shortcut">Odstrániť z domovskej obrazovky</string>
+  <string name="library_open">Otvoriť</string>
+  <string name="library_app_info">Informácie o aplikácii</string>
+  <string name="library_recent">Nová</string>
+  <plurals name="library_app_count">
+    <item quantity="one">%1$d aplikácia</item>
+    <item quantity="few">%1$d aplikácie</item>
+    <item quantity="many">%1$d aplikácie</item>
+    <item quantity="other">%1$d aplikácií</item>
+  </plurals>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ホーム</string>
+    <string name="dream_name">時計</string>
+    <string name="cant_open">%1$sを開けません</string>
+    <string name="not_available">このTVでは使用できません</string>
+    <string name="no_inputs">入力が見つかりません</string>
+    <string name="order_not_saved">新しい並び順を保存できませんでした</string>
+    <string name="date_format">M月d日 EEEE</string>
+</resources>

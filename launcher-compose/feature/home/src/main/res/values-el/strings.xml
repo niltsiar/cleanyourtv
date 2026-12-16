@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="inputs">Είσοδοι</string>
+  <string name="live_tv">Ζωντανή TV</string>
+  <string name="more_inputs">Περισσότερες είσοδοι</string>
+  <string name="input_connected">Συνδεδεμένο</string>
+  <string name="input_not_connected">Χωρίς συσκευή</string>
+  <string name="wifi">Wi-Fi</string>
+  <string name="settings">Ρυθμίσεις</string>
+  <string name="library_entry">Βιβλιοθήκη εφαρμογών</string>
+  <string name="ethernet">Ethernet</string>
+  <string name="offline">Εκτός σύνδεσης</string>
+  <string name="vpn">VPN</string>
+  <string name="vpn_off">VPN ανενεργό</string>
+  <string name="good_morning">Καλημέρα</string>
+  <string name="good_afternoon">Καλό απόγευμα</string>
+  <string name="good_evening">Καλησπέρα</string>
+  <string name="good_forenoon">Καλημέρα</string>
+  <string name="good_night">Καληνύχτα</string>
+  <string name="greeting_with_name">%1$s, %2$s</string>
+  <string name="last_opened">Άνοιξε τελευταία φορά %1$s</string>
+  <string name="app_info">Πληροφορίες εφαρμογής</string>
+  <string name="native_settings">Ρυθμίσεις συστήματος</string>
+  <string name="tile_add_to_dock">Προσθήκη στη γραμμή εφαρμογών</string>
+  <string name="tile_replace_in_dock">Αντικατάσταση με άλλη εφαρμογή</string>
+  <string name="tile_move">Μετακίνηση</string>
+  <string name="tile_add_to_home">Προσθήκη στην αρχική οθόνη</string>
+  <string name="tile_remove_from_home">Αφαίρεση από την αρχική οθόνη</string>
+  <string name="library_save_failed">Δεν ήταν δυνατή η αποθήκευση της συντόμευσης</string>
+  <string name="reorder">Αναδιάταξη εφαρμογών</string>
+  <string name="dock_edit_hint">Επιλέξτε τη θέση που θέλετε να αλλάξετε και πατήστε OK. Πατήστε Πίσω για ολοκλήρωση.</string>
+  <string name="dock_edit_pick_place">Επιλέξτε τη θέση της εφαρμογής στη γραμμή και πατήστε OK. Πατήστε Πίσω για ακύρωση.</string>
+  <plurals name="library_app_count">
+    <item quantity="one">%1$d εφαρμογή</item>
+    <item quantity="other">%1$d εφαρμογές</item>
+  </plurals>
+  <string name="network_connected">Συνδεδεμένο</string>
+  <string name="launcher_settings">Ρυθμίσεις εκκίνησης</string>
+  <string name="sleep_timer_off">Ανενεργό</string>
+  <string name="sleep_timer_minutes">%1$d λεπτά</string>
+</resources>

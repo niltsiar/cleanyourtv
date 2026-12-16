@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="not_available">Na tomto televízore nie je k dispozícii</string>
+    <string name="panel_sleep_off">Vypnuté</string>
+    <string name="panel_sleep_minutes">%1$d min</string>
+    <string name="panel_inputs">Vstupy</string>
+    <string name="panel_launcher_settings">Nastavenia spúšťača</string>
+</resources>

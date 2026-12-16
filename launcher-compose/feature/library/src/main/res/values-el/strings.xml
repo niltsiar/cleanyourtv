@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app_library">Βιβλιοθήκη εφαρμογών</string>
+  <string name="library_empty">Δεν βρέθηκαν εφαρμογές που να μπορούν να ανοίξουν</string>
+  <string name="library_on_home">Στην αρχική οθόνη</string>
+  <string name="library_add_home">Προσθήκη στην αρχική οθόνη</string>
+  <string name="library_remove_shortcut">Αφαίρεση από την αρχική οθόνη</string>
+  <string name="library_open">Άνοιγμα</string>
+  <string name="library_app_info">Πληροφορίες εφαρμογής</string>
+  <string name="library_recent">Νέα</string>
+  <plurals name="library_app_count">
+    <item quantity="one">%1$d εφαρμογή</item>
+    <item quantity="other">%1$d εφαρμογές</item>
+  </plurals>
+</resources>
