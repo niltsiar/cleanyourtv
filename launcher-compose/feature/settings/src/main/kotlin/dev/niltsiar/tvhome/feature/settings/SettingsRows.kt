@@ -204,6 +204,7 @@ internal val settingsGroups: List<Group> =
             heading = R.string.settings_group_system,
             rows =
                 listOf(
+                    onOff(SettingsRowId.WaitStorage, R.string.settings_wait_storage, Choices.WaitStorage) { it.waitStorage },
                     onOff(SettingsRowId.RestartPress, R.string.settings_restart_press, Choices.RestartPress) { it.restartPress },
                     onOff(SettingsRowId.SleepTimer, R.string.settings_sleep_timer, Choices.SleepTimer) { it.sleepTimer },
                     onOff(SettingsRowId.QuickPanel, R.string.settings_quick_panel, Choices.QuickPanel) { it.quickPanel },

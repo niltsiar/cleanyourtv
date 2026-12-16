@@ -64,6 +64,7 @@
   <string name="settings_now_playing_needs_access">액세스 필요</string>
   <string name="settings_now_playing_unavailable">이 TV에서 사용할 수 없음</string>
   <string name="settings_now_playing_adb">adb로 허용하세요: %1$s</string>
+  <string name="settings_wait_storage">USB 저장소 기다리기</string>
   <string name="settings_restart_press">홈에서 TV 다시 시작</string>
   <string name="settings_sleep_timer">취침 타이머</string>
   <string name="settings_quick_panel">빠른 패널</string>

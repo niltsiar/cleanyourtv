@@ -760,6 +760,7 @@ val TvConfigParserTest by testSuite {
             "home_ignore_channel_keys" to ("true" to defaults.copy(homeIgnoreChannelKeys = true)),
             "power_on_home" to ("true" to defaults.copy(powerOnHome = true)),
             "power_on_home_always" to ("true" to defaults.copy(powerOnHomeAlways = true)),
+            "wait_storage" to ("true" to defaults.copy(waitStorage = true)),
             "restore_key_services" to ("true" to defaults.copy(restoreKeyServices = true)),
             "restart_press" to ("true" to defaults.copy(restartPress = true)),
             "sleep_timer" to ("true" to defaults.copy(sleepTimer = true)),

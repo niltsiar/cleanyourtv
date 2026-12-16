@@ -192,6 +192,7 @@ public fun parseTvConfig(json: String): ParsedConfig {
             homeIgnoreChannelKeys = o.bool("home_ignore_channel_keys", d.homeIgnoreChannelKeys),
             powerOnHome = o.bool("power_on_home", d.powerOnHome),
             powerOnHomeAlways = o.bool("power_on_home_always", d.powerOnHomeAlways),
+            waitStorage = o.bool("wait_storage", d.waitStorage),
             restoreKeyServices = o.bool("restore_key_services", d.restoreKeyServices),
             restartPress = o.bool("restart_press", d.restartPress),
             sleepTimer = o.bool("sleep_timer", d.sleepTimer),

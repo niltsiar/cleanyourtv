@@ -64,6 +64,7 @@
   <string name="settings_now_playing_needs_access">需要权限</string>
   <string name="settings_now_playing_unavailable">此电视不支持该功能</string>
   <string name="settings_now_playing_adb">请用 adb 允许：%1$s</string>
+  <string name="settings_wait_storage">等待 USB 存储设备</string>
   <string name="settings_restart_press">从主屏幕重新启动电视</string>
   <string name="settings_sleep_timer">睡眠定时</string>
   <string name="settings_quick_panel">快捷面板</string>

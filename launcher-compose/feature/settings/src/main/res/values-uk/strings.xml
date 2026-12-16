@@ -64,6 +64,7 @@
   <string name="settings_now_playing_needs_access">Потрібен доступ</string>
   <string name="settings_now_playing_unavailable">Недоступно на цьому телевізорі</string>
   <string name="settings_now_playing_adb">Дозвольте через adb: %1$s</string>
+  <string name="settings_wait_storage">Чекати на USB-накопичувач</string>
   <string name="settings_restart_press">Перезапуск ТВ з головного екрана</string>
   <string name="settings_sleep_timer">Таймер сну</string>
   <string name="settings_quick_panel">Швидка панель</string>

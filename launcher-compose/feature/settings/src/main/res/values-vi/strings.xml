@@ -64,6 +64,7 @@
   <string name="settings_now_playing_needs_access">Cần quyền truy cập</string>
   <string name="settings_now_playing_unavailable">TV này không hỗ trợ</string>
   <string name="settings_now_playing_adb">Cho phép bằng adb: %1$s</string>
+  <string name="settings_wait_storage">Chờ bộ nhớ USB</string>
   <string name="settings_restart_press">Khởi động lại TV từ màn hình chính</string>
   <string name="settings_sleep_timer">Hẹn giờ tắt</string>
   <string name="settings_quick_panel">Bảng nhanh</string>

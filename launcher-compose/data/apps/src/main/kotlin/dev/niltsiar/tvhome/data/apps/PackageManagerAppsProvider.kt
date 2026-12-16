@@ -7,6 +7,8 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -33,6 +35,7 @@ import kotlin.math.roundToInt
 
 private const val TAG = "TvHome.Apps"
 private const val TOP_BAR_ICON_DP = 22
+private const val STORAGE_WAIT_MS = 10_000L
 
 /**
  * The tiles Home shows, read the way the reference launcher reads them: the TV launcher activities, plus phone
@@ -44,7 +47,8 @@ private const val TOP_BAR_ICON_DP = 22
  * or input_tiles change.
  * The apps change comes from package broadcasts while
  * Home is started ([onStart], [onStop]), and from PackageManager's changed-packages log when Home starts again,
- * which catches what happened while it was stopped.
+ * which catches what happened while it was stopped. With wait_storage, the first [onStart] of the process also waits for
+ * storage to mount, for apps on adopted USB storage, and loads the tiles once more when it does or 10 s later.
  */
 public class PackageManagerAppsProvider(
     private val context: Context,
@@ -97,6 +101,17 @@ public class PackageManagerAppsProvider(
             }
         }
     private var receiving = false
+    private var storageChecked = false
+    private var waitingForStorage = false
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val storageTimeout = Runnable { storageReady() }
+    private val storageReceiver =
+        object : BroadcastReceiver() {
+            override fun onReceive(
+                context: Context,
+                intent: Intent,
+            ) = storageReady()
+        }
 
     /** The activities of the list on screen, for [heroArt]. */
     @Volatile
@@ -270,6 +285,10 @@ public class PackageManagerAppsProvider(
             ContextCompat.registerReceiver(context, packageReceiver, packageFilter, ContextCompat.RECEIVER_NOT_EXPORTED)
             receiving = true
         }
+        if (!storageChecked) {
+            storageChecked = true
+            if (config.value.waitStorage) waitForStorage()
+        }
         val changed = packageSequence?.let { context.packageManager.getChangedPackages(it) }
         if (imagesDropped || (changed != null && changed.packageNames.isNotEmpty())) requestRefresh()
     }
@@ -280,6 +299,21 @@ public class PackageManagerAppsProvider(
             context.unregisterReceiver(packageReceiver)
             receiving = false
         }
+    }
+
+    private fun waitForStorage() {
+        val filter = IntentFilter(Intent.ACTION_MEDIA_MOUNTED).apply { addDataScheme("file") }
+        ContextCompat.registerReceiver(context, storageReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        mainHandler.postDelayed(storageTimeout, STORAGE_WAIT_MS)
+        waitingForStorage = true
+    }
+
+    private fun storageReady() {
+        if (!waitingForStorage) return
+        waitingForStorage = false
+        mainHandler.removeCallbacks(storageTimeout)
+        context.unregisterReceiver(storageReceiver)
+        requestRefresh()
     }
 
     private fun loadTopBarApps() =

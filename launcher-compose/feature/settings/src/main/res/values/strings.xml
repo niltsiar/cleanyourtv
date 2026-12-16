@@ -35,6 +35,7 @@
   <string name="settings_focus_habit_app">Start on the usual app</string>
   <string name="settings_input_arrival">Input arrival</string>
   <string name="settings_input_tiles">Input tiles</string>
+  <string name="settings_wait_storage">Wait for USB storage</string>
   <string name="settings_restart_press">Restart TV from Home</string>
   <string name="settings_sleep_timer">Sleep timer</string>
   <string name="settings_quick_panel">Quick panel</string>

@@ -125,6 +125,7 @@ public object Choices {
     public val FocusHabitApp: Choice<Boolean> = boolChoice("focus_habit_app") { copy(focusHabitApp = it) }
     public val InputArrival: Choice<Boolean> = boolChoice("input_arrival") { copy(inputArrival = it) }
     public val InputTiles: Choice<Boolean> = boolChoice("input_tiles") { copy(inputTiles = it) }
+    public val WaitStorage: Choice<Boolean> = boolChoice("wait_storage") { copy(waitStorage = it) }
     public val RestartPress: Choice<Boolean> = boolChoice("restart_press") { copy(restartPress = it) }
     public val SleepTimer: Choice<Boolean> = boolChoice("sleep_timer") { copy(sleepTimer = it) }
     public val QuickPanel: Choice<Boolean> = boolChoice("quick_panel") { copy(quickPanel = it) }
@@ -176,6 +177,7 @@ public object Choices {
             FocusHabitApp,
             InputArrival,
             InputTiles,
+            WaitStorage,
             RestartPress,
             SleepTimer,
             QuickPanel,

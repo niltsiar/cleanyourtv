@@ -115,7 +115,7 @@ class SettingsEdgesUiTestContent :
 
                     test("a selected row without focus draws no fill only its check") {
                         show()
-                        repeat(30) { press(Key.DirectionDown) }
+                        repeat(31) { press(Key.DirectionDown) }
                         compose.onNodeWithTag("settings:tv_settings").assertIsFocused()
                         val row = compose.onNodeWithTag("settings:follow_theme")
                         row.assertIsSelected()
@@ -137,7 +137,7 @@ class SettingsEdgesUiTestContent :
                         withClue("rows lie below") { (scrolled().let { (value, end) -> value < end }).shouldBeTrue() }
                         val shown = cueInk(list(), above = PanelSideHalf)
 
-                        repeat(30) { press(Key.DirectionDown) }
+                        repeat(31) { press(Key.DirectionDown) }
                         withClue("the list is at its end") { (scrolled().let { (value, end) -> value == end }).shouldBeTrue() }
                         val hidden = cueInk(list(), above = PanelSideHalf)
 
@@ -214,7 +214,7 @@ class SettingsEdgesUiTestContent :
 
                     test("after scrolling down the top edge fades and shows nothing in its first 12 dp") {
                         show { 190.dp }
-                        repeat(30) { press(Key.DirectionDown) }
+                        repeat(31) { press(Key.DirectionDown) }
                         val last = settingsSections(TvConfig()).flatMap { it.rows }.last()
                         val chipTag = "option:${last.id}:${last.selected}"
                         // The list grows at its end, so its top rises to 2 dp under the top of the last row's selected chip.
@@ -245,12 +245,12 @@ class SettingsEdgesUiTestContent :
 
                     test("the focused row stays out of the fade from the first row to the last and back") {
                         show()
-                        assertFocusClearOfTheFade(entries = 28)
+                        assertFocusClearOfTheFade(entries = 29)
                     }
 
                     test("the focused row stays out of the fade with the reorder row and a short list") {
                         show(reorder = true) { 190.dp }
-                        assertFocusClearOfTheFade(entries = 29)
+                        assertFocusClearOfTheFade(entries = 30)
                     }
 
                     test("a button row is one option row pitch from the rows around it and its pill keeps a margin") {
@@ -337,7 +337,7 @@ class SettingsEdgesUiTestContent :
                         "a divider stays 38 dp or more over a focused first row with its heading between them and never meets a focused row",
                     ) {
                         show(reorder = true)
-                        val steps = List(29) { Key.DirectionDown } + List(29) { Key.DirectionUp }
+                        val steps = List(30) { Key.DirectionDown } + List(30) { Key.DirectionUp }
                         val firstsSeen = mutableSetOf<String>()
                         for ((index, key) in listOf<Key?>(null).plus(steps).withIndex()) {
                             if (key != null) press(key)
@@ -368,7 +368,7 @@ class SettingsEdgesUiTestContent :
                     test("no row heading or divider moves in the list while focus moves within and across groups") {
                         show(reorder = true)
                         val before = placesInList()
-                        val steps = List(29) { Key.DirectionDown } + List(29) { Key.DirectionUp }
+                        val steps = List(30) { Key.DirectionDown } + List(30) { Key.DirectionUp }
                         for ((index, key) in steps.withIndex()) {
                             press(key)
                             val now = placesInList()

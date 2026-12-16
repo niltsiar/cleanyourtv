@@ -199,13 +199,14 @@ class ConfigRepositoryTestContent :
                 repo.choose(Choices.NowPlaying, true)
                 repo.choose(Choices.InputArrival, true)
                 repo.choose(Choices.InputTiles, true)
+                repo.choose(Choices.WaitStorage, true)
                 repo.choose(Choices.RestartPress, true)
                 repo.choose(Choices.SleepTimer, true)
                 repo.choose(Choices.QuickPanel, true)
                 repo.choose(Choices.Look, Look.Expressive)
                 repo.choose(Choices.ExpressiveTile, ExpressiveTile.Cinch)
                 awaitConfig(repo) {
-                    it.inputArrival && it.inputTiles && it.restartPress && it.sleepTimer && it.quickPanel &&
+                    it.inputArrival && it.inputTiles && it.waitStorage && it.restartPress && it.sleepTimer && it.quickPanel &&
                         it.look == Look.Expressive && it.expressiveTile == ExpressiveTile.Cinch
                 }
 
@@ -228,6 +229,7 @@ class ConfigRepositoryTestContent :
                         focusHabitApp = true,
                         inputArrival = true,
                         inputTiles = true,
+                        waitStorage = true,
                         restartPress = true,
                         sleepTimer = true,
                         quickPanel = true,

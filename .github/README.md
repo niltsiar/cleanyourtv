@@ -120,6 +120,9 @@ Motion and hints:
 
 System:
 
+- **Wait for USB storage.** For apps that live on USB storage that the TV uses as its own. When Home starts, it shows
+  its tiles at once, then loads them again when USB storage mounts, or after 10 seconds if none does, so those apps get
+  their tiles from the start.
 - **Restart TV from Home.** Restart TV in the Settings button's menu asks on Home first, with Cancel focused. Restart then
   presses Restart in the TV's own power menu for you, for TVs where the remote cannot move in that menu. Where Home
   cannot find that Restart item, it presses nothing, closes the menu and says so.

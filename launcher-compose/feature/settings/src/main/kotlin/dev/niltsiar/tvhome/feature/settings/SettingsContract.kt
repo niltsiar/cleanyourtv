@@ -43,6 +43,7 @@ public enum class SettingsRowId {
     FocusHabitApp,
     InputArrival,
     InputTiles,
+    WaitStorage,
     RestartPress,
     SleepTimer,
     QuickPanel,

@@ -64,6 +64,7 @@
   <string name="settings_now_playing_needs_access">يحتاج إلى إذن</string>
   <string name="settings_now_playing_unavailable">غير متاح على هذا التلفاز</string>
   <string name="settings_now_playing_adb">اسمح به عبر adb: %1$s</string>
+  <string name="settings_wait_storage">انتظار وحدة تخزين USB</string>
   <string name="settings_restart_press">إعادة تشغيل التلفاز من الرئيسية</string>
   <string name="settings_sleep_timer">مؤقت النوم</string>
   <string name="settings_quick_panel">اللوحة السريعة</string>

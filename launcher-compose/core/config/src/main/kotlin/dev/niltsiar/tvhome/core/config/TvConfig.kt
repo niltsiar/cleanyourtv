@@ -279,6 +279,8 @@ public data class TvConfig(
     val homeIgnoreChannelKeys: Boolean = false,
     val powerOnHome: Boolean = false,
     val powerOnHomeAlways: Boolean = false,
+    /** After the first tile load, one more load when storage mounts or 10 s later, for apps on adopted USB storage. */
+    val waitStorage: Boolean = false,
     /** After a force stop, Home puts the key service back on the enabled list; needs WRITE_SECURE_SETTINGS granted over adb. */
     val restoreKeyServices: Boolean = false,
     /** Restart TV in the Settings menu asks on Home, then the key service presses Restart in the system power dialog. */
