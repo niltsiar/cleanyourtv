@@ -364,7 +364,7 @@ class QuickPanelTestContent :
                 open()
                 panel().pick(PanelRow.Screensaver)
                 panels().shouldBeEmpty()
-                started().map { it.action } shouldBe listOf(LauncherIntents.CLOCK)
+                started().map { it.component?.className } shouldBe listOf("com.android.systemui.Somnambulator")
 
                 open()
                 panel().pick(PanelRow.LauncherSettings)

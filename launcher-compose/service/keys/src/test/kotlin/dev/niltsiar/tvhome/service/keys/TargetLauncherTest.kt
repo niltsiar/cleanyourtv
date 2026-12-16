@@ -13,6 +13,7 @@ import de.infix.testBalloon.integration.robolectric.RobolectricTestSuiteContent
 import de.infix.testBalloon.integration.robolectric.robolectric
 import de.infix.testBalloon.integration.robolectric.robolectricTestSuite
 import dev.niltsiar.tvhome.core.config.TvConfig
+import dev.niltsiar.tvhome.core.model.LauncherIntents
 import dev.niltsiar.tvhome.data.apps.AppLauncher
 import dev.niltsiar.tvhome.data.apps.LastOpened
 import dev.niltsiar.tvhome.data.apps.LaunchLog
@@ -65,6 +66,17 @@ class TargetLauncherTestContent :
                     shadowOf(app.packageManager).addIntentFilterForActivity(
                         component,
                         IntentFilter(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER) },
+                    )
+                }
+
+                fun installActivityFor(
+                    action: String,
+                    component: ComponentName,
+                ) {
+                    shadowOf(app.packageManager).addActivityIfNotPresent(component)
+                    shadowOf(app.packageManager).addIntentFilterForActivity(
+                        component,
+                        IntentFilter(action).apply { addCategory(Intent.CATEGORY_DEFAULT) },
                     )
                 }
 
@@ -125,6 +137,37 @@ class TargetLauncherTestContent :
 
                 launcher().launch("com.netflix.ninja")
                 lastOpened.times.value.keys shouldBe setOf("com.netflix.ninja/.Main")
+            }
+
+            test("the screensaver word starts google tvs sleep action when the system dream does not start") {
+                shadowOf(app).checkActivities(true)
+                installActivityFor(
+                    PANO_SLEEP,
+                    ComponentName("com.google.android.apps.tv.dreamx", "com.google.android.apps.tv.dreamx.Sleep"),
+                )
+
+                launcher().launch("screensaver")
+
+                shadowOf(app).nextStartedActivity?.action shouldBe PANO_SLEEP
+                shadowOf(app).nextStartedActivity.shouldBeNull()
+            }
+
+            test("the screensaver word starts the system dream first and the launchers clock last") {
+                shadowOf(app).checkActivities(true)
+                installActivityFor(LauncherIntents.CLOCK, ComponentName(app.packageName, "${app.packageName}.ClockActivity"))
+
+                launcher().launch("screensaver")
+                shadowOf(app).nextStartedActivity?.action shouldBe LauncherIntents.CLOCK
+
+                val dream = ComponentName("com.android.systemui", "com.android.systemui.Somnambulator")
+                shadowOf(app.packageManager).addActivityIfNotPresent(dream)
+                installActivityFor(
+                    PANO_SLEEP,
+                    ComponentName("com.google.android.apps.tv.dreamx", "com.google.android.apps.tv.dreamx.Sleep"),
+                )
+                launcher().launch("screensaver")
+                shadowOf(app).nextStartedActivity?.component shouldBe dream
+                shadowOf(app).nextStartedActivity.shouldBeNull()
             }
 
             test("an intent action target starts that action with no package") {

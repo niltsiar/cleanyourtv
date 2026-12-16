@@ -15,6 +15,9 @@ import dev.niltsiar.tvhome.data.system.SystemSettings
 private const val PROGRAM_DIR_TYPE = "vnd.android.cursor.dir/program"
 private const val CHANNEL_TYPE = "vnd.android.cursor.item/channel"
 
+/** Google TV 14's own screensaver, on devices whose Somnambulator does not start. */
+internal const val PANO_SLEEP = "com.google.android.pano.action.SLEEP"
+
 /**
  * Runs what an app_keys target stands for. [performGlobal] runs a global action (back, home, recents, sleep). An app or
  * activity target that started is passed to [opened]. [sleepTimer] steps the sleep timer.
@@ -118,14 +121,13 @@ internal class TargetLauncher(
         }
     }
 
-    /** The screensaver chosen in the TV's settings, through the system's "start now" shortcut; the launcher's own clock where the firmware has none. */
+    /**
+     * The screensaver chosen in the TV's settings, through the system's "start now" shortcut, else Google TV 14's sleep
+     * action; the launcher's own clock where neither starts.
+     */
     private fun startScreensaver() {
         val dream = Intent(Intent.ACTION_MAIN).setClassName("com.android.systemui", "com.android.systemui.Somnambulator")
-        if (context.packageManager.resolveActivity(dream, 0) != null) {
-            start(dream)
-        } else {
-            start(Intent(LauncherIntents.CLOCK).setPackage(context.packageName))
-        }
+        if (!start(dream) && !start(Intent(PANO_SLEEP))) start(Intent(LauncherIntents.CLOCK).setPackage(context.packageName))
     }
 
     private fun start(intent: Intent): Boolean = context.startActivitySafely(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
