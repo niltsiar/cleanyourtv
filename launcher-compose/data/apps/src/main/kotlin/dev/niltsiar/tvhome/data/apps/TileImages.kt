@@ -71,16 +71,16 @@ internal class TileImages(
     ): TileArt {
         val banner = banner(activity)
         if (banner != null) {
-            val pixels = reduced(banner)
+            val pixels = reduced(banner, VIVID_SIDE)
             return TileArt(
                 banner.toBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888).asImageBitmap(),
-                vividColor(pixels),
+                vividColor(reduced(banner, ACCENT_SIDE)),
                 light = isLightArt(pixels),
                 edge = edgeColor(pixels),
             )
         }
         val drawable = icon() ?: return TileArt(null, NO_ART_ACCENT)
-        return TileArt(drawable.centeredOnTile().asImageBitmap(), vividColor(reduced(drawable)), fromIcon = true)
+        return TileArt(drawable.centeredOnTile().asImageBitmap(), vividColor(reduced(drawable, ACCENT_SIDE)), fromIcon = true)
     }
 
     /** The art the cinematic shelf softens: the tile's banner, else its icon. */
@@ -95,9 +95,12 @@ internal class TileImages(
         icon: () -> Drawable?,
     ): Drawable? = banner(activity, DisplayMetrics.DENSITY_XXXHIGH) ?: icon()
 
-    private fun reduced(art: Drawable): IntArray {
-        val pixels = IntArray(VIVID_SIDE * VIVID_SIDE)
-        art.toBitmap(VIVID_SIDE, VIVID_SIDE, Bitmap.Config.ARGB_8888).getPixels(pixels, 0, VIVID_SIDE, 0, 0, VIVID_SIDE, VIVID_SIDE)
+    private fun reduced(
+        art: Drawable,
+        side: Int,
+    ): IntArray {
+        val pixels = IntArray(side * side)
+        art.toBitmap(side, side, Bitmap.Config.ARGB_8888).getPixels(pixels, 0, side, 0, 0, side, side)
         return pixels
     }
 

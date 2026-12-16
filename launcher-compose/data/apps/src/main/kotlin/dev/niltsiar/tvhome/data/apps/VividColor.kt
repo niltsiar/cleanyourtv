@@ -5,8 +5,11 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-/** The side, in pixels, of the square an app's art is reduced to before its colour is picked. */
+/** The side, in pixels, of the square an app's art is reduced to before its edge colour and lightness are read. */
 internal const val VIVID_SIDE = 12
+
+/** The side, in pixels, of the square an app's art is reduced to before [vividColor] picks its colour. */
+internal const val ACCENT_SIDE = 32
 
 /** The colour of an app with no art. */
 internal const val NO_ART_ACCENT: Int = 0xFF444444.toInt()
@@ -21,8 +24,9 @@ private const val CHANNEL_MAX = 255f
 
 /**
  * The colour a tile's focus highlight and the cinematic glow take: the most saturated, not too dark pixel of [pixels]
- * (the art drawn to [VIVID_SIDE] squared, ARGB), a little more saturated and no darker than half brightness. Art with
- * no such pixel, like a white logo, gives its average colour lifted to at least 55% brightness.
+ * (the art drawn to [ACCENT_SIDE] squared, ARGB, where the thin red marks of a white banner still show), a little more
+ * saturated and no darker than half brightness. Art with no such pixel, like a white logo, gives its average colour
+ * lifted to at least 55% brightness.
  */
 internal fun vividColor(pixels: IntArray): Int {
     var best = NO_ART_ACCENT
