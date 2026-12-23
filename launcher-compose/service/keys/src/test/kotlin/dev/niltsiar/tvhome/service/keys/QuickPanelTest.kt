@@ -443,6 +443,16 @@ class QuickPanelTestContent :
                 shadowOf(service).globalActionsPerformed shouldBe listOf(AccessibilityService.GLOBAL_ACTION_POWER_DIALOG)
             }
 
+            test("with power menu via settings restart opens the about page without asking and no dialog") {
+                open(PanelOn.copy(restartPress = true, powerMenuViaSettings = true))
+
+                panel().pick(PanelRow.Restart)
+
+                panels().shouldBeEmpty()
+                started().map { it.component?.className } shouldBe listOf("com.android.tv.settings.about.AboutActivity")
+                shadowOf(service).globalActionsPerformed.shouldBeEmpty()
+            }
+
             test("the sleep row steps the sleep timer and leaves the panel open") {
                 open(PanelOn.copy(sleepTimer = true))
                 panel().rows.first() shouldBe PanelRow.SleepTimer

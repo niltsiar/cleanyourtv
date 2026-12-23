@@ -763,6 +763,7 @@ val TvConfigParserTest by testSuite {
             "wait_storage" to ("true" to defaults.copy(waitStorage = true)),
             "restore_key_services" to ("true" to defaults.copy(restoreKeyServices = true)),
             "restart_press" to ("true" to defaults.copy(restartPress = true)),
+            "power_menu_via_settings" to ("true" to defaults.copy(powerMenuViaSettings = true)),
             "sleep_timer" to ("true" to defaults.copy(sleepTimer = true)),
             "quick_panel" to ("true" to defaults.copy(quickPanel = true)),
             "home_idle_clock_minutes" to ("10" to defaults.copy(homeIdleClockMinutes = 10)),

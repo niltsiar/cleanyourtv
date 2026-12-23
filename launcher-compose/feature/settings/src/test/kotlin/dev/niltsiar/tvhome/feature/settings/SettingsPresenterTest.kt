@@ -19,6 +19,7 @@ import dev.niltsiar.tvhome.core.model.WallpaperPicture
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CompletableDeferred
@@ -278,6 +279,12 @@ class SettingsPresenterTestContent :
 
                 settings.config.restartPress shouldBe true
                 settings.state.followsTheme.shouldBeFalse()
+            }
+
+            test("the Restart from Home row is hidden while the theme sends the power menu to settings") {
+                val rows = settingsSections(TvConfig(powerMenuViaSettings = true)).flatMap { it.rows }.map { it.id }
+
+                rows shouldNotContain SettingsRowId.RestartPress
             }
 
             test("the Sleep timer row is off by default and stores sleep_timer") {

@@ -701,7 +701,7 @@ internal class HomeInteraction(
             }
 
             MenuRow.PowerMenu -> {
-                if (config.value.restartPress) {
+                if (config.value.restartAsks) {
                     menu = HomeMenu(null, listOf(MenuRow.CancelRestart, MenuRow.Restart), focus = MenuRow.CancelRestart)
                 } else {
                     effect(HomeEffect.OpenPowerMenu)

@@ -90,7 +90,7 @@ internal data class PanelLook(
  * for [HOLD_MS] it opens the panel as the time passes, released earlier it calls [goHome]. While the panel shows, Back
  * and Home close it, the D-pad and OK reach its window, the volume keys go on as usual, and any other key closes it and
  * goes on. The screen going off closes it. A row runs through [run]; the rows that leave the screen close the panel first,
- * Sleep timer and Mute keep it open. With [restartAsks] (restart_press) Restart asks first in the panel, Cancel focused.
+ * Sleep timer and Mute keep it open. With [restartAsks] Restart asks first in the panel, Cancel focused.
  * No public broadcast tells of a mute change, so [muted] is read on open, at once after the Mute row, and [MUTE_SETTLE_MS]
  * after that row or a mute or volume key.
  */

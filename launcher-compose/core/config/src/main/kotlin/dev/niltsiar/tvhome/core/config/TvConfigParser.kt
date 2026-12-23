@@ -195,6 +195,7 @@ public fun parseTvConfig(json: String): ParsedConfig {
             waitStorage = o.bool("wait_storage", d.waitStorage),
             restoreKeyServices = o.bool("restore_key_services", d.restoreKeyServices),
             restartPress = o.bool("restart_press", d.restartPress),
+            powerMenuViaSettings = o.bool("power_menu_via_settings", d.powerMenuViaSettings),
             sleepTimer = o.bool("sleep_timer", d.sleepTimer),
             quickPanel = o.bool("quick_panel", d.quickPanel),
             homeIdleClockMinutes = o.int("home_idle_clock_minutes", d.homeIdleClockMinutes, 0..1440),

@@ -314,6 +314,22 @@ val HomeInteractionTest by testSuite(testConfig = TestConfig.testScope(isEnabled
             }
         }
 
+        test("with power_menu_via_settings, picking restart skips the restart_press confirm and asks for the power menu") {
+            with(it.testScope) {
+                presenter(SixColumns.copy(restartPress = true, powerMenuViaSettings = true), powerMenu = true).test {
+                    awaitMatching { it.dock.isNotEmpty() }
+                    events.send(HomeEvent.SettingsMenu)
+                    awaitMatching { it.menu != null }
+                    events.send(HomeEvent.MenuPick(MenuRow.PowerMenu))
+
+                    awaitMatching { it.menu == null && it.focusRequest != null }
+
+                    effects.receive() shouldBe HomeEffect.OpenPowerMenu
+                    cancelAndIgnoreRemainingEvents()
+                }
+            }
+        }
+
         test("with restart_press, picking restart opens a confirm with cancel focused and no power menu") {
             with(it.testScope) {
                 presenter(SixColumns.copy(restartPress = true), powerMenu = true).test {

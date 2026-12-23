@@ -125,7 +125,9 @@ System:
   their tiles from the start.
 - **Restart TV from Home.** Restart TV in the Settings button's menu asks on Home first, with Cancel focused. Restart then
   presses Restart in the TV's own power menu for you, for TVs where the remote cannot move in that menu. Where Home
-  cannot find that Restart item, it presses nothing, closes the menu and says so.
+  cannot find that Restart item, it presses nothing, closes the menu and says so. On a TV whose power menu crashes (seen
+  on a SHIELD with Android TV 11), a theme with `power_menu_via_settings` makes Restart TV open the About page of the
+  TV's settings, which has its own Restart, and this row does not show.
 - **Sleep timer.** With the key service on, a Sleep timer row in the Settings button's menu steps Off, 15, 30,
   60, 90 and 120 minutes, and a remote button can do the same. A moon and the minutes left show beside the clock on Home.
   One minute before the end a small card shows over what plays: OK gives 15 more minutes, Back cancels the timer.

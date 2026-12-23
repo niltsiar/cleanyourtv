@@ -1,7 +1,5 @@
 package dev.niltsiar.tvhome.service.keys
 
-import android.accessibilityservice.AccessibilityService
-
 /**
  * The system power menu (Restart, and Power off where the firmware has it), which a launcher cannot open itself: only
  * the bound [KeyService] can. Home offers Restart while [available].
@@ -22,9 +20,12 @@ public object PowerMenu {
 
     public fun available(): Boolean = bound != null
 
-    /** The TV asks before it acts. Does nothing while no service is bound. */
+    /**
+     * The power dialog or, with power_menu_via_settings, the About page: the TV asks before it acts. Does nothing while no
+     * service is bound.
+     */
     public fun open() {
-        bound?.performGlobalAction(AccessibilityService.GLOBAL_ACTION_POWER_DIALOG)
+        bound?.openPowerMenu()
     }
 
     /** restart_press: opens the power menu and presses its Restart item, or says Home cannot (see [RestartPress]). */
