@@ -204,6 +204,12 @@ On a Hisense TV where the key service does not come back after a restart (`songs
 Device Assistant > App Manager > Self-launched applications lists it and you can switch it on there. Other builds
 declare that receiver disabled.
 
+On a Xiaomi TV with model `MiTV-MFTP0` (Android 9), standby force-stops the launcher and the TV wakes on the stock home.
+Build with `./gradlew :app:assembleRelease -PlauncherApplicationId=com.ts.launcher -PlauncherProcessName=:home`: the
+firmware spares a process whose name has a colon. The application ID is one its Home allowlist accepts, so set
+`TV_PACKAGE=com.ts.launcher` for the theme and switch scripts, and use it in the `cmd package compile` line too. This is
+not tested with TV Home on that TV.
+
 Optional: for App highlights posters from the web, build and install the poster helper in `launcher-compose`. Build it
 in the same checkout, on the same machine, as TV Home: Home sends poster addresses only to a helper signed with its own
 key, and a helper signed with another key does not install next to it.

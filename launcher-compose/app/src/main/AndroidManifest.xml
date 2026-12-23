@@ -87,12 +87,15 @@
         <provider android:authorities="dev.niltsiar.tvhome.posters" />
     </queries>
 
+    <!-- android:process is the application ID, the system's own default, unless the build sets -PlauncherProcessName=:home:
+         Xiaomi MFTP0 (Android 9) force-stops every process whose name has no colon when it goes to standby. -->
     <application
         android:name=".TvHomeApplication"
         android:allowBackup="false"
         android:banner="@drawable/banner"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
+        android:process="${launcherProcessName}"
         android:roundIcon="@mipmap/ic_launcher"
         android:theme="@style/Theme.TvHome">
 
