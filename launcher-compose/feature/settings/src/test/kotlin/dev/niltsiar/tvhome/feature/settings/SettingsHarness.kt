@@ -64,7 +64,8 @@ internal class SettingsHarness(
     nowPlayingAccess: () -> Boolean = { false },
     shelfRoom: Flow<((TvConfig) -> Boolean)?> = flowOf(null),
 ) {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    // One thread at a time, as the view model has on Main: its recompositions and events are not safe side by side.
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default.limitedParallelism(1))
     private val presenterScope = if (uiThread) CoroutineScope(SupervisorJob() + Dispatchers.Main) else scope
     val repository: ConfigRepository
     val viewModel: MoleculeSettingsViewModel
