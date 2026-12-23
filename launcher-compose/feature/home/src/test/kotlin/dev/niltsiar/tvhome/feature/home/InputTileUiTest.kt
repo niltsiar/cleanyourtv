@@ -192,7 +192,7 @@ private class InputTileUiTestFixture : JUnit4RulesContext() {
         compose.setContent {
             TvTheme(look = testLook) {
                 colours = TvTheme.lookColors
-                val viewModel = rememberHomeViewModel(sources, config, mutableListOf())
+                val viewModel = rememberHomeViewModel(sources, config)
                 val state = viewModel.uiState.collectAsState()
                 HomeScreen(
                     state = { state.value },

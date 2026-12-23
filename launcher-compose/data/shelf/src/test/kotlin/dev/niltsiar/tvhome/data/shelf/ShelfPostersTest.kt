@@ -17,6 +17,7 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
@@ -88,6 +89,7 @@ val PosterOptionsTest by testSuite {
     }
 }
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class ShelfPostersTestContent :
     RobolectricTestSuiteContent({
         testFixture {

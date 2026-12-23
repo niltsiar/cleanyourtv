@@ -158,7 +158,7 @@ private class DockTitleUiTestFixture : JUnit4RulesContext() {
         compose.setContent {
             CompositionLocalProvider(LocalBakeDispatcher provides Dispatchers.Unconfined) {
                 TvTheme(look = testLook, darkTheme = true) {
-                    val viewModel = rememberHomeViewModel(sources, config, mutableListOf())
+                    val viewModel = rememberHomeViewModel(sources, config)
                     val state = viewModel.uiState.collectAsState()
                     HomeScreen(
                         state = { state.value },

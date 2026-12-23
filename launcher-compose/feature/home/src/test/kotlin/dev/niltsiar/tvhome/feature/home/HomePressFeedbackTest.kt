@@ -13,6 +13,7 @@ import dev.niltsiar.tvhome.core.model.ShelfKind
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,6 +25,7 @@ import java.time.ZoneId
 import java.util.Locale
 
 /** press_feedback on the presenter: one start per press, the line that says the app is opening, and what ends it. */
+@OptIn(ExperimentalCoroutinesApi::class)
 val HomePressFeedbackTest by testSuite(testConfig = TestConfig.testScope(isEnabled = true)) {
     testFixture {
         object {

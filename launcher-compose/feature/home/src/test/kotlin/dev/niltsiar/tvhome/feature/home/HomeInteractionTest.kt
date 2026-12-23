@@ -13,6 +13,7 @@ import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,6 +22,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.test.runCurrent
 import java.util.Locale
 
+@OptIn(ExperimentalCoroutinesApi::class)
 val HomeInteractionTest by testSuite(testConfig = TestConfig.testScope(isEnabled = true)) {
     testFixture {
         object {
@@ -362,7 +364,7 @@ val HomeInteractionTest by testSuite(testConfig = TestConfig.testScope(isEnabled
 
                         closed.focusRequest?.target shouldBe SETTINGS_FOCUS
                         closed.focusRequest!!.token shouldBeGreaterThan token
-                        token = closed.focusRequest!!.token
+                        token = closed.focusRequest.token
                     }
                     effects.tryReceive().isFailure shouldBe true
                     cancelAndIgnoreRemainingEvents()

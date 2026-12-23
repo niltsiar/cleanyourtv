@@ -5,8 +5,6 @@ import android.app.Application
 import android.content.ComponentName
 import android.content.Intent
 import android.content.IntentFilter
-import android.content.pm.ActivityInfo
-import android.content.pm.ResolveInfo
 import android.media.AudioManager
 import android.os.Looper
 import android.os.PowerManager
@@ -172,17 +170,16 @@ class QuickPanelTestContent :
                 fun panel(): QuickPanelControl = service.quickPanel!!
 
                 fun stockLauncherIsHome(stock: String) {
-                    val homeIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-                    val resolved =
-                        ResolveInfo().apply {
-                            activityInfo =
-                                ActivityInfo().apply {
-                                    packageName = stock
-                                    name = "$stock.HomeActivity"
-                                }
-                        }
-                    shadowOf(app.packageManager).addResolveInfoForIntent(Intent(homeIntent), resolved)
-                    shadowOf(app.packageManager).addResolveInfoForIntent(Intent(homeIntent).setPackage(stock), resolved)
+                    val component = ComponentName(stock, "$stock.HomeActivity")
+                    val packages = shadowOf(app.packageManager)
+                    packages.addActivityIfNotPresent(component)
+                    packages.addIntentFilterForActivity(
+                        component,
+                        IntentFilter(Intent.ACTION_MAIN).apply {
+                            addCategory(Intent.CATEGORY_HOME)
+                            addCategory(Intent.CATEGORY_DEFAULT)
+                        },
+                    )
                 }
             }
         } closeWith {

@@ -5,6 +5,7 @@ import de.infix.testBalloon.framework.core.testSuite
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 
+@Suppress("DEPRECATION") // the policy also acts on deprecated levels
 val MemoryTrimPolicyTest by testSuite {
     test("an ordinary background transition keeps the warm resources") {
         shouldReleaseOnTrim(ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN, homeStarted = false).shouldBeFalse()

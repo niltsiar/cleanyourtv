@@ -306,9 +306,7 @@ class MainActivity : ComponentActivity() {
                 homePresses++
             }
 
-            HomeRequest.None -> {
-                Unit
-            }
+            HomeRequest.None -> {}
         }
     }
 

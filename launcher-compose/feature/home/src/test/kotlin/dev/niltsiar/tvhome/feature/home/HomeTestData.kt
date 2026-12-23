@@ -176,37 +176,38 @@ internal fun homePresenter(
     datePattern: String,
 ): HomeUiState = homePresenter(events, sources, remember(config) { MutableStateFlow(config) }, onEffect, locale, datePattern)
 
-/** The real view model on the composition's scope over a config that never changes, its effects collected into [effects]. */
+/** The real view model on the composition's scope over a config that never changes, its effects passed to [onEffect]. */
 @Composable
 internal fun rememberHomeViewModel(
     sources: HomeSources,
     config: TvConfig,
-    effects: MutableList<HomeEffect>,
-): MoleculeHomeViewModel = rememberHomeViewModel(sources, remember(config) { MutableStateFlow(config) }, effects)
+    onEffect: (HomeEffect) -> Unit = {},
+): MoleculeHomeViewModel = rememberHomeViewModel(sources, remember(config) { MutableStateFlow(config) }, onEffect)
 
-/** The real view model on the composition's scope, its effects collected into [effects]. */
+/** The real view model on the composition's scope, its effects passed to [onEffect]. */
 @Composable
 internal fun rememberHomeViewModel(
     sources: HomeSources,
     config: StateFlow<TvConfig>,
-    effects: MutableList<HomeEffect>,
+    onEffect: (HomeEffect) -> Unit = {},
 ): MoleculeHomeViewModel {
     val scope = rememberCoroutineScope()
     val viewModel =
         remember {
             MoleculeHomeViewModel(sources, config, Locale.ENGLISH, "EEEE d MMMM", scope, RecompositionMode.Immediate, EmptyCoroutineContext)
         }
-    LaunchedEffect(viewModel) { viewModel.effects.collect { effects += it } }
+    LaunchedEffect(viewModel) { viewModel.effects.collect { onEffect(it) } }
     return viewModel
 }
 
 /** The style the text of this node was laid out with. */
 internal fun SemanticsNodeInteraction.textStyle(): TextStyle {
     val layouts = mutableListOf<TextLayoutResult>()
-    fetchSemanticsNode()
-        .config
-        .getOrNull(SemanticsActions.GetTextLayoutResult)
-        ?.action
-        ?.invoke(layouts)
+    val _ =
+        fetchSemanticsNode()
+            .config
+            .getOrNull(SemanticsActions.GetTextLayoutResult)
+            ?.action
+            ?.invoke(layouts)
     return layouts.single().layoutInput.style
 }

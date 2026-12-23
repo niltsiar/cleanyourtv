@@ -845,7 +845,7 @@ private class HomeGoldenFixture : JUnit4RulesContext() {
                     darkTheme = dark,
                 ) {
                     probe()
-                    val viewModel = rememberHomeViewModel(sources, config, mutableListOf())
+                    val viewModel = rememberHomeViewModel(sources, config)
                     val state = viewModel.uiState.collectAsState()
                     HomeScreen(
                         state = { state.value },

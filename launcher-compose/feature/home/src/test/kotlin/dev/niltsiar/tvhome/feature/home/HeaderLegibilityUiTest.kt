@@ -431,7 +431,7 @@ private class HeaderLegibilityUiTestFixture : JUnit4RulesContext() {
             CompositionLocalProvider(LocalBakeDispatcher provides Dispatchers.Unconfined) {
                 TvTheme(look = Look.Glass, darkTheme = darkTheme) {
                     glass = rememberGlassState()
-                    val viewModel = rememberHomeViewModel(sources, config, mutableListOf())
+                    val viewModel = rememberHomeViewModel(sources, config)
                     val state = viewModel.uiState.collectAsState()
                     HomeScreen(
                         state = { state.value },

@@ -12,7 +12,7 @@ import java.io.File
  */
 val StringResourcesTest by testSuite {
     val modules = listOf("app", "feature/home", "feature/library", "feature/settings", "service/keys", "service/media")
-    val root = File(System.getProperty("user.dir")).parentFile
+    val root = checkNotNull(File(checkNotNull(System.getProperty("user.dir"))).parentFile)
     val comment = Regex("<!--.*?-->", RegexOption.DOT_MATCHES_ALL)
     val string = Regex("""<string\s+name="([^"]+)"[^>]*>(.*?)</string>""", RegexOption.DOT_MATCHES_ALL)
     val plurals = Regex("""<plurals\s+name="([^"]+)"[^>]*>(.*?)</plurals>""", RegexOption.DOT_MATCHES_ALL)

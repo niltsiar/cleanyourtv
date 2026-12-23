@@ -1,5 +1,6 @@
 package dev.niltsiar.tvhome.posters
 
+import android.database.ContentObserver
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -27,7 +28,6 @@ import okhttp3.tls.HeldCertificate
 import okio.Buffer
 import org.robolectric.Robolectric
 import org.robolectric.RuntimeEnvironment
-import org.robolectric.Shadows.shadowOf
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileNotFoundException
@@ -92,6 +92,24 @@ class PosterFetchTestContent :
                 val server = MockWebServer()
                 val fetches = ArrayDeque<Runnable>()
                 var time = 1_800_000_000_000L
+
+                /** The URIs Home was told of, as an observer of the authority sees them. */
+                val notified = mutableListOf<String>()
+
+                init {
+                    app.contentResolver.registerContentObserver(
+                        Uri.parse("content://$POSTER_AUTHORITY"),
+                        true,
+                        object : ContentObserver(null) {
+                            override fun onChange(
+                                selfChange: Boolean,
+                                uri: Uri?,
+                            ) {
+                                notified += uri.toString()
+                            }
+                        },
+                    )
+                }
 
                 /** The address the test network's DNS gives [HOST]. */
                 var hostAddress = "203.0.113.10"
@@ -188,7 +206,7 @@ class PosterFetchTestContent :
                 fun notLanded(uri: Uri = poster()) {
                     runFetches()
                     shouldThrow<FileNotFoundException> { open(uri) }
-                    shadowOf(app.contentResolver).notifiedUris.shouldBeEmpty()
+                    notified.shouldBeEmpty()
                 }
             }
         } closeWith { server.close() } asContextForEach {
@@ -254,8 +272,7 @@ class PosterFetchTestContent :
 
                 runFetches()
 
-                shadowOf(app.contentResolver).notifiedUris.map { it.uri.toString() } shouldContainExactly
-                    listOf("content://dev.niltsiar.tvhome.posters/poster")
+                notified shouldContainExactly listOf("content://dev.niltsiar.tvhome.posters/poster")
             }
 
             test("an http poster on a private address lands with lan") {

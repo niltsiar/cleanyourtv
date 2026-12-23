@@ -48,7 +48,7 @@ class HomeColdStartFocusTestContent :
                 }
                 compose.setContent {
                     TvTheme(look = Look.Glass) {
-                        val viewModel = rememberHomeViewModel(sources, config, mutableListOf())
+                        val viewModel = rememberHomeViewModel(sources, config)
                         val state = viewModel.uiState.collectAsState()
                         HomeScreen(
                             state = { state.value },
@@ -92,7 +92,7 @@ class HomeColdStartFocusTestContent :
                 }
                 compose.setContent {
                     TvTheme(look = Look.Glass) {
-                        val viewModel = rememberHomeViewModel(sources, usualFocus, mutableListOf())
+                        val viewModel = rememberHomeViewModel(sources, usualFocus)
                         val state = viewModel.uiState.collectAsState()
                         HomeScreen(
                             state = { state.value },
@@ -168,7 +168,7 @@ private class HomeColdStartFocusTestFixture : JUnit4RulesContext() {
         }
         compose.setContent {
             TvTheme(look = Look.Glass, darkTheme = darkTheme) {
-                val viewModel = rememberHomeViewModel(sources(apps = apps), config, mutableListOf())
+                val viewModel = rememberHomeViewModel(sources(apps = apps), config)
                 val state = viewModel.uiState.collectAsState()
                 fill = TvTheme.colors.surface
                 HomeScreen(

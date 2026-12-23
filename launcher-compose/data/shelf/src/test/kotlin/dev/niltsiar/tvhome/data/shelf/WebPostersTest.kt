@@ -50,6 +50,7 @@ val WebPostersTest by testSuite {
     robolectricTestSuite<WebPostersTestContent>("sdk 31", testConfig = TestConfig.robolectric { sdk = 31 })
 }
 
+@Suppress("DEPRECATION") // PackageInfo.signatures: Robolectric's checkSignatures reads no other field
 class WebPostersTestContent :
     RobolectricTestSuiteContent({
         testFixture {

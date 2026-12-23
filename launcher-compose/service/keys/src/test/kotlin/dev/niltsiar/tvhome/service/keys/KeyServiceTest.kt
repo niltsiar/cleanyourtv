@@ -8,8 +8,6 @@ import android.content.ComponentName
 import android.content.ContextWrapper
 import android.content.Intent
 import android.content.IntentFilter
-import android.content.pm.ActivityInfo
-import android.content.pm.ResolveInfo
 import android.os.Environment
 import android.os.Looper
 import android.os.PowerManager
@@ -63,8 +61,7 @@ class KeyServiceTestContent :
                 val packages = shadowOf(app.packageManager)
                 val recorder = app as ConfigApplication
                 val home = ComponentName(app.packageName, "${app.packageName}.MainActivity")
-                val homeIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-                lateinit var service: KeyService
+                var service: KeyService
                 var device = 100
 
                 fun installLeanbackApp(packageName: String) {
@@ -105,19 +102,20 @@ class KeyServiceTestContent :
                     return down to up
                 }
 
-                fun stockLauncherIsHome(stock: String) {
-                    fun resolved(
-                        pkg: String,
-                        name: String,
-                    ) = ResolveInfo().apply {
-                        activityInfo =
-                            ActivityInfo().apply {
-                                packageName = pkg
-                                this.name = name
-                            }
-                    }
-                    packages.addResolveInfoForIntent(Intent(homeIntent), resolved(stock, "$stock.HomeActivity"))
-                    packages.addResolveInfoForIntent(Intent(homeIntent).setPackage(stock), resolved(stock, "$stock.HomeActivity"))
+                fun stockLauncherIsHome(stock: String) = installHome(ComponentName(stock, "$stock.HomeActivity"), Intent.CATEGORY_HOME)
+
+                fun installHome(
+                    component: ComponentName,
+                    category: String,
+                ) {
+                    packages.addActivityIfNotPresent(component)
+                    packages.addIntentFilterForActivity(
+                        component,
+                        IntentFilter(Intent.ACTION_MAIN).apply {
+                            addCategory(category)
+                            addCategory(Intent.CATEGORY_DEFAULT)
+                        },
+                    )
                 }
 
                 fun pushTheme(json: String) {
@@ -497,18 +495,7 @@ class KeyServiceTestContent :
 
             test("a stock home declared only under a coocaa home category sends the tv back to the launcher") {
                 val stock = "com.tianci.movieplatform"
-                val ccHome =
-                    ResolveInfo().apply {
-                        activityInfo =
-                            ActivityInfo().apply {
-                                packageName = stock
-                                name = "$stock.CcHomeActivity"
-                            }
-                    }
-                packages.addResolveInfoForIntent(
-                    Intent(Intent.ACTION_MAIN).addCategory("android.intent.category.HOME.CC_MAIN").setPackage(stock),
-                    ccHome,
-                )
+                installHome(ComponentName(stock, "$stock.CcHomeActivity"), "android.intent.category.HOME.CC_MAIN")
                 service.start(TvConfig(stockHomeRedirect = stock))
 
                 service.handleWindow(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, stock, "$stock.CcHomeActivity")

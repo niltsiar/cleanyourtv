@@ -102,6 +102,6 @@ private fun writePng(
     val opaque = pixels.all { it ushr 24 == 0xFF }
     val image = BufferedImage(width, height, if (opaque) BufferedImage.TYPE_INT_RGB else BufferedImage.TYPE_INT_ARGB)
     image.setRGB(0, 0, width, height, pixels, 0, width)
-    file.parentFile.mkdirs()
+    file.parentFile?.mkdirs()
     check(ImageIO.write(image, "png", file)) { "No PNG writer for $file" }
 }

@@ -11,6 +11,7 @@ import dev.niltsiar.tvhome.core.config.TvConfig
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -20,6 +21,7 @@ import kotlinx.coroutines.test.runCurrent
 import java.util.Locale
 
 /** press_feedback on the library's presenter: one start per card OK, the library open while it opens, and what ends it. */
+@OptIn(ExperimentalCoroutinesApi::class)
 val LibraryPressFeedbackTest by testSuite(testConfig = TestConfig.testScope(isEnabled = true)) {
     testFixture {
         object {

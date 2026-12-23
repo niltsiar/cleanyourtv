@@ -295,7 +295,7 @@ private class FocusColourUiTestFixture : JUnit4RulesContext() {
         val sources = sources(apps = appList)
         compose.setContent {
             TvTheme(look = Look.Glass) {
-                val viewModel = rememberHomeViewModel(sources, config, mutableListOf())
+                val viewModel = rememberHomeViewModel(sources, config)
                 val state = viewModel.uiState.collectAsState()
                 HomeScreen(
                     state = { state.value },

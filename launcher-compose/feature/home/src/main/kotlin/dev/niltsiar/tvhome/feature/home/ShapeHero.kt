@@ -299,12 +299,7 @@ internal class ShapeHero(
         val outline = polygon(shape)
         val made = loadArt(key, side) { aspect -> artBox(outline, aspect, side) }?.let { Art(it, side) } ?: return null
         arts[key] = made
-        val kept = keep()
-        val keys = arts.keys.iterator()
-        while (arts.size > kept && keys.hasNext()) {
-            keys.next()
-            keys.remove()
-        }
+        arts.keys.take((arts.size - keep()).coerceAtLeast(0)).forEach(arts::remove)
         return made
     }
 

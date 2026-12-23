@@ -151,7 +151,7 @@ private class MotionKindsUiTestFixture : JUnit4RulesContext() {
         }
         compose.setContent {
             TvTheme(look = shown.look, seed = { Color(0xFFFF6A3D) }, motion = shown.motion()) {
-                val viewModel = rememberHomeViewModel(sources, shown, mutableListOf())
+                val viewModel = rememberHomeViewModel(sources, shown)
                 val state = viewModel.uiState.collectAsState()
                 HomeScreen(
                     state = { state.value },

@@ -17,7 +17,7 @@ private const val LOOK_FOR_MS = 3_000L
  */
 internal class RestartPress(
     private val timer: Timer,
-    private val global: (Int) -> Boolean,
+    private val global: (Int) -> Unit,
     private val activeRoot: () -> AccessibilityNodeInfo?,
     private val homePackage: String,
     private val failed: () -> Unit,

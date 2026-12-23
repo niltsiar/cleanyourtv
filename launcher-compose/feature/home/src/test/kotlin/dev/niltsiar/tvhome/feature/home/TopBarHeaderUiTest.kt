@@ -222,7 +222,7 @@ private class TopBarHeaderUiTestFixture : JUnit4RulesContext() {
         }
         compose.setContent {
             TvTheme(look = Look.Glass) {
-                val viewModel = rememberHomeViewModel(sources, config, mutableListOf())
+                val viewModel = rememberHomeViewModel(sources, config)
                 val state = viewModel.uiState.collectAsState()
                 HomeScreen(
                     state = { state.value },
@@ -257,7 +257,7 @@ private class TopBarHeaderUiTestFixture : JUnit4RulesContext() {
     fun titleSize(): TextUnit {
         val results = mutableListOf<TextLayoutResult>()
         val node = compose.onNodeWithTag("shelf:title").fetchSemanticsNode()
-        node.config[SemanticsActions.GetTextLayoutResult].action!!(results)
+        val _ = node.config[SemanticsActions.GetTextLayoutResult].action!!(results)
         return results
             .single()
             .layoutInput.style.fontSize

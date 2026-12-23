@@ -56,6 +56,7 @@ val PosterProviderTest by testSuite {
     )
 }
 
+@Suppress("DEPRECATION") // PackageInfo.signatures: Robolectric's checkSignatures reads no other field
 class PosterProviderTestContent :
     RobolectricTestSuiteContent({
         testFixture {

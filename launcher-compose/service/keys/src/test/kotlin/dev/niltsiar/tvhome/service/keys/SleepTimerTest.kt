@@ -189,7 +189,7 @@ class SleepTimerTestContent :
                 idleFor(14 * MINUTE)
 
                 val expressive = overlayCardLook(Look.Expressive, now).fill.toArgb()
-                expressive shouldNotBe overlayCardLook(Look.Expressive, (app as ConfigApplication).houseSeed.value).fill.toArgb()
+                expressive shouldNotBe overlayCardLook(Look.Expressive, app.houseSeed.value).fill.toArgb()
                 cardFill() shouldBeWithin (expressive to 1)
             }
 
@@ -254,7 +254,8 @@ class SleepTimerTestContent :
                 service.start(SleepOn)
                 setTimer(30)
 
-                // No broadcast: the screen-off receiver must not be what drops it.
+                // No broadcast, which turnScreenOn sends: the screen-off receiver must not be what drops it.
+                @Suppress("DEPRECATION")
                 shadowOf(app.getSystemService(PowerManager::class.java)).setIsInteractive(false)
                 rebind()
                 idleFor(30 * MINUTE)

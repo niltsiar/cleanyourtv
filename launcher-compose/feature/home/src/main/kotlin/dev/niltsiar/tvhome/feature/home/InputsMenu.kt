@@ -94,7 +94,7 @@ internal fun InputsMenu(
             if (open || held == null) return@collect
             // The menu keeps focus until it has left the screen.
             withFrameNanos { }
-            runCatching { heldRow.requestFocus() }
+            val _ = runCatching { heldRow.requestFocus() }
         }
     }
     val shown by remember { derivedStateOf { rows().visible(expanded) } }
@@ -104,7 +104,7 @@ internal fun InputsMenu(
         if (expanded) {
             // The first row that was folded exists once the list has laid out again.
             withFrameNanos { }
-            runCatching { afterMore.requestFocus() }
+            val _ = runCatching { afterMore.requestFocus() }
         }
     }
     val density = LocalDensity.current

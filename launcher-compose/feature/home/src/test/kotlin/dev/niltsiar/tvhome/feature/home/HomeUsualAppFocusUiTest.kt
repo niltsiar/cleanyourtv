@@ -169,7 +169,7 @@ private class HomeUsualAppFocusUiTestFixture : JUnit4RulesContext() {
             )
         compose.setContent {
             TvTheme(look = testLook) {
-                viewModel = rememberHomeViewModel(sources, config, mutableListOf())
+                viewModel = rememberHomeViewModel(sources, config)
                 val state = viewModel.uiState.collectAsState()
                 HomeScreen(
                     state = { state.value },

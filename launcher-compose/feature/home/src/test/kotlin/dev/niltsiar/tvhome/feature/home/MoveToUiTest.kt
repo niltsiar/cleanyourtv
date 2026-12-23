@@ -138,7 +138,7 @@ private class MoveToUiTestFixture : JUnit4RulesContext() {
         }
         compose.setContent {
             TvTheme(look = testLook) {
-                val viewModel = rememberHomeViewModel(sources, config, effects)
+                val viewModel = rememberHomeViewModel(sources, config) { effects += it }
                 val state = viewModel.uiState.collectAsState()
                 HomeScreen(
                     state = { state.value },

@@ -201,7 +201,7 @@ private class HomeBandLookUiTestFixture : JUnit4RulesContext() {
         val sources = sources(apps = flowOf(AppList(apps)), lastOpened = flowOf(mapOf("pkg.1" to opened)), libraryCount = flowOf(23))
         compose.setContent {
             TvTheme(look = Look.Glass) {
-                val viewModel = rememberHomeViewModel(sources, config, mutableListOf())
+                val viewModel = rememberHomeViewModel(sources, config)
                 val state = viewModel.uiState.collectAsState()
                 HomeScreen(
                     state = { state.value },

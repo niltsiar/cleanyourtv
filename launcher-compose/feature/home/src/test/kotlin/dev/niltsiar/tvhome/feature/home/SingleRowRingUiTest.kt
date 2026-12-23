@@ -76,7 +76,7 @@ private class SingleRowRingUiTestFixture : JUnit4RulesContext() {
         val sources = sources(apps = flowOf(AppList(apps)))
         compose.setContent {
             TvTheme(look = testLook, motion = motion) {
-                val viewModel = rememberHomeViewModel(sources, config, mutableListOf())
+                val viewModel = rememberHomeViewModel(sources, config)
                 val state = viewModel.uiState.collectAsState()
                 HomeScreen(
                     state = { state.value },

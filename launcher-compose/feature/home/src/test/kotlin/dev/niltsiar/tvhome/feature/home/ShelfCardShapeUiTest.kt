@@ -175,7 +175,7 @@ private class ShelfCardShapeUiTestFixture : JUnit4RulesContext() {
         compose.setContent {
             TvTheme(look = config.look, seed = { Color(0xFFFF6A3D) }, motion = config.motion(), expressiveTile = tile) {
                 colours = TvTheme.lookColors
-                val viewModel = rememberHomeViewModel(sources, config, mutableListOf())
+                val viewModel = rememberHomeViewModel(sources, config)
                 val state = viewModel.uiState.collectAsState()
                 HomeScreen(
                     state = { state.value },
@@ -262,7 +262,7 @@ private class ShelfCardShapeUiTestFixture : JUnit4RulesContext() {
                 .fetchSemanticsNodes()
                 .single { card.contains(it.boundsInRoot.center) }
         val layouts = mutableListOf<TextLayoutResult>()
-        checkNotNull(node.config[SemanticsActions.GetTextLayoutResult].action).invoke(layouts)
+        val _ = checkNotNull(node.config[SemanticsActions.GetTextLayoutResult].action).invoke(layouts)
         val layout = layouts.single()
         val origin = node.boundsInRoot.topLeft
         val text = layout.layoutInput.text.text

@@ -25,7 +25,7 @@ internal const val PANO_SLEEP = "com.google.android.pano.action.SLEEP"
 internal class TargetLauncher(
     private val context: Context,
     private val settings: SystemSettings,
-    private val performGlobal: (Int) -> Boolean,
+    private val performGlobal: (Int) -> Unit,
     private val liveTvPackage: String?,
     private val opened: AppOpened,
     private val sleepTimer: () -> Unit,

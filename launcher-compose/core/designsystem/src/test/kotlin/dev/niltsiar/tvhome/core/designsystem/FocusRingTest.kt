@@ -3,7 +3,6 @@ package dev.niltsiar.tvhome.core.designsystem
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Density
@@ -20,7 +19,7 @@ val FocusRingTest by testSuite {
         shape: Shape,
         size: Size,
         delta: Float,
-    ) = (shape.createOutline(size, LayoutDirection.Ltr, density).grownBy(delta) as Outline.Rounded).roundRect
+    ) = shape.createOutline(size, LayoutDirection.Ltr, density).grownBy(delta).roundRect
 
     test("a rounded tile grows on every side and each corner by the same amount") {
         val ring = grown(RoundedCornerShape(12.dp), Size(200f, 112f), delta = 5f)

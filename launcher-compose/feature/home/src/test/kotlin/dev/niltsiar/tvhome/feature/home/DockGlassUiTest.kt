@@ -819,7 +819,7 @@ private class DockGlassUiTestFixture : JUnit4RulesContext() {
             CompositionLocalProvider(LocalBakeDispatcher provides bakes) {
                 TvTheme(look = testLook, darkTheme = darkTheme) {
                     glass = rememberGlassState()
-                    val viewModel = rememberHomeViewModel(sources, config, mutableListOf())
+                    val viewModel = rememberHomeViewModel(sources, config)
                     val state = viewModel.uiState.collectAsState()
                     HomeScreen(
                         state = { state.value },

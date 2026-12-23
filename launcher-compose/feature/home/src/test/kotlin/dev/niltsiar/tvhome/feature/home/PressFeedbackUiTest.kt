@@ -189,7 +189,7 @@ private class PressFeedbackUiTestFixture : JUnit4RulesContext() {
         val sources = sources(apps = flowOf(AppList(apps)))
         compose.setContent {
             TvTheme(look = testLook, motion = motion) {
-                val viewModel = rememberHomeViewModel(sources, config, effects)
+                val viewModel = rememberHomeViewModel(sources, config) { effects += it }
                 val state = viewModel.uiState.collectAsState()
                 HomeScreen(
                     state = { state.value },
