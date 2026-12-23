@@ -115,9 +115,7 @@ internal class TargetLauncher(
             }
 
             // "ignore", or "sleep" below Android 9: consumed, nothing to do
-            else -> {
-                Unit
-            }
+            else -> {}
         }
     }
 

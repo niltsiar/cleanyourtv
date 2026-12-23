@@ -28,7 +28,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
@@ -169,7 +168,6 @@ public fun <T> GlassMenu(
  * about the point of its edge nearest the anchor ([growOrigin]), so a menu a held OK opened reads as one move with the
  * charge. With reduced motion it only fades in there; with animations off it shows at once, in both looks.
  */
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 public fun GlassDropdown(
     anchor: State<Rect>,
@@ -231,7 +229,7 @@ public fun GlassDropdown(
                                 .width(IntrinsicSize.Max)
                                 .then(if (bottomLimit.isSpecified) Modifier.fadeScrolledEdges(scroll).verticalScroll(scroll) else Modifier)
                                 .padding(padding)
-                                .focusProperties { exit = { if (keepsFocus()) FocusRequester.Cancel else FocusRequester.Default } }
+                                .focusProperties { onExit = { if (keepsFocus()) cancelFocusChange() } }
                                 .focusGroup(),
                         verticalArrangement = Arrangement.spacedBy(MenuRowSpacing),
                         content = content,

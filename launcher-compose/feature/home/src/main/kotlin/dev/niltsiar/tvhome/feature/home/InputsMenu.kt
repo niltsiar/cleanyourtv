@@ -259,9 +259,7 @@ private fun InputItem(
                     )
                 }
 
-                InputConnection.Unknown, InputConnection.Standby -> {
-                    Unit
-                }
+                InputConnection.Unknown, InputConnection.Standby -> {}
             }
         }
     }

@@ -747,9 +747,7 @@ internal class HomeInteraction(
                 if (open.parent == null) focus(open.tileKey ?: SETTINGS_FOCUS)
             }
 
-            current == null -> {
-                Unit
-            }
+            current == null -> {}
 
             edit == null && current.carried != null -> {
                 session = current.drop()
