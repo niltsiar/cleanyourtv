@@ -15,6 +15,8 @@ android {
         applicationId = providers.gradleProperty("launcherApplicationId").getOrElse("dev.niltsiar.tvhome")
         // -PbootListing=true builds BootListing enabled, for Hisense's Launch Management (see the manifest).
         manifestPlaceholders["bootListing"] = providers.gradleProperty("bootListing").getOrElse("false")
+        // For the unit tests' manifest, which takes no variant placeholder; onVariants below sets it for every APK.
+        manifestPlaceholders["launcherProcessName"] = applicationId.orEmpty()
         versionCode = 1
         versionName = "0.1.0"
     }
