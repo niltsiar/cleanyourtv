@@ -19,6 +19,7 @@ import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.hypot
 import kotlin.math.min
+import kotlin.random.Random
 
 /** The shape-shift hero's shapes, morphs and place on screen. */
 val ShapeHeroTest by testSuite {
@@ -151,6 +152,27 @@ val ShapeHeroTest by testSuite {
                     "$a to $b, to $c, to $d" to gapPx(second.asCubics(0.5f), again.asCubics(0f))
                 }.maxBy { it.second }
         withClue(worst.first) { worst.second shouldBeLessThan 1f }
+    }
+
+    test("a fast walk along the dock, each morph interrupted by the next, keeps the shape on screen") {
+        val random = Random(1)
+        var worst = 0f
+        repeat(100) {
+            var from = shapes.random(random)
+            var to = shapes.random(random)
+            var running = Morph(from, to)
+            repeat(10) {
+                val at = random.nextInt(40) / 40f
+                val next = shapes.random(random)
+                val start = shapeOnScreen(running, at, from, to, next)
+                val made = Morph(start, next)
+                worst = maxOf(worst, gapPx(running.asCubics(at), made.asCubics(0f)))
+                from = start
+                to = next
+                running = made
+            }
+        }
+        worst shouldBeLessThan 1f
     }
 
     test("an interrupted morph turns its start point under 3 degrees and its outline under 25") {

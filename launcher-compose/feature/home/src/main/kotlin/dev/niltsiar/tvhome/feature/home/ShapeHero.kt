@@ -384,7 +384,22 @@ internal fun shapeOnScreen(
             at > 1f - CUT_MARGIN -> cubics.drop(index + 1) + cubics.take(index + 1)
             else -> cubics[index].split(at).let { (before, after) -> listOf(after) + cubics.drop(index + 1) + cubics.take(index) + before }
         }
-    return RoundedPolygon(ordered.map(Feature::buildEdge), centerX, centerY)
+    // RoundedPolygon refuses a gap over 1e-4 between two cubics, and the rounding gaps grow with each interrupted morph.
+    val closed =
+        ordered.mapIndexed { i, c ->
+            val next = ordered[(i + 1) % ordered.size]
+            Cubic(
+                c.anchor0X,
+                c.anchor0Y,
+                c.control0X,
+                c.control0Y,
+                c.control1X,
+                c.control1Y,
+                next.anchor0X,
+                next.anchor0Y,
+            )
+        }
+    return RoundedPolygon(closed.map(Feature::buildEdge), centerX, centerY)
 }
 
 private const val FULL_TURN = (2 * PI).toFloat()
