@@ -255,7 +255,7 @@ private class HomeMoreCueUiTestFixture : JUnit4RulesContext() {
         layout = config.homeLayout()
         compose.setContent {
             TvTheme(look = testLook) {
-                val viewModel = rememberHomeViewModel(sources, config, mutableListOf())
+                val viewModel = rememberHomeViewModel(sources, config)
                 val state = viewModel.uiState.collectAsState()
                 HomeScreen(
                     state = { state.value },

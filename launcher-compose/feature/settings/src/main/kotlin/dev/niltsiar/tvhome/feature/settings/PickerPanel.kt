@@ -27,7 +27,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
@@ -106,7 +105,6 @@ private class ArtCache<K : Any>(
  * the check mark, or with [ticked] every entry at an index in it. In [Look.Expressive] the panel grows out of the row that
  * opened it, at [anchor] in the root's coordinates, as a menu grows out of its anchor.
  */
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun <K : Any> BoxScope.PickerPanel(
     @StringRes title: Int,
@@ -150,7 +148,7 @@ internal fun <K : Any> BoxScope.PickerPanel(
                     val at = panel.positionInRoot()
                     origin.value = growOrigin(from, IntOffset(at.x.roundToInt(), at.y.roundToInt()), panel.size.width, panel.size.height)
                 }.revealed(reveal, origin = if (expressive) ({ origin.value }) else null, grows = motion.animated)
-                .focusProperties { exit = { FocusRequester.Cancel } }
+                .focusProperties { onExit = { cancelFocusChange() } }
                 .focusGroup(),
     ) {
         val colours = TvTheme.lookColors

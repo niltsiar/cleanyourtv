@@ -30,7 +30,8 @@ internal data class KeyServiceConfig(
     val sourcePanelExtra: String?,
     val sleepTimer: Boolean,
     val quickPanel: Boolean,
-    val restartPress: Boolean,
+    val restartAsks: Boolean,
+    val powerMenuViaSettings: Boolean,
     val panelLook: PanelLook,
 )
 
@@ -57,6 +58,7 @@ internal fun TvConfig.forKeyService(pick: String?): KeyServiceConfig =
         sourcePanelExtra = sourcePanelExtra,
         sleepTimer = sleepTimer,
         quickPanel = quickPanel,
-        restartPress = restartPress,
+        restartAsks = restartAsks,
+        powerMenuViaSettings = powerMenuViaSettings,
         panelLook = PanelLook(motion(), focusStyle(), look),
     )

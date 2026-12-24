@@ -541,7 +541,7 @@ private class HomeOverlayLookUiTestFixture : JUnit4RulesContext() {
         compose.setContent {
             CompositionLocalProvider(LocalBakeDispatcher provides Dispatchers.Unconfined) {
                 TvTheme(look = Look.Glass) {
-                    val viewModel = rememberHomeViewModel(sources, config, mutableListOf())
+                    val viewModel = rememberHomeViewModel(sources, config)
                     val state = viewModel.uiState.collectAsState()
                     HomeScreen(
                         state = { state.value },

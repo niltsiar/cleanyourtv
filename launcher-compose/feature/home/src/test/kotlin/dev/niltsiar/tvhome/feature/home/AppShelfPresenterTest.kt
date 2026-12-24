@@ -13,6 +13,7 @@ import dev.niltsiar.tvhome.core.model.nowPlayingCard
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -33,6 +34,7 @@ private fun song(
 ) = NowPlayingItem(pkg, title, "Disturbed", paused = false, art = null)
 
 /** app_shelf on the presenter: when a dock tile's shelf is read, what it shows, the cache, and OK on a card. */
+@OptIn(ExperimentalCoroutinesApi::class)
 val AppShelfPresenterTest by testSuite(testConfig = TestConfig.testScope(isEnabled = true)) {
     testFixture {
         object {

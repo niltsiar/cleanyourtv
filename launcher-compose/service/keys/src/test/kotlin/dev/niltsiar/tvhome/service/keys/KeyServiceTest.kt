@@ -5,10 +5,9 @@ import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.app.Application
 import android.content.ComponentName
+import android.content.ContextWrapper
 import android.content.Intent
 import android.content.IntentFilter
-import android.content.pm.ActivityInfo
-import android.content.pm.ResolveInfo
 import android.os.Environment
 import android.os.Looper
 import android.os.PowerManager
@@ -27,6 +26,7 @@ import dev.niltsiar.tvhome.core.model.LauncherIntents
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -37,6 +37,8 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowEnvironment
 import org.robolectric.shadows.ShadowSystemProperties
+import org.robolectric.shadows.ShadowToast
+import org.robolectric.util.ReflectionHelpers
 import java.io.File
 import java.time.Duration
 
@@ -59,8 +61,7 @@ class KeyServiceTestContent :
                 val packages = shadowOf(app.packageManager)
                 val recorder = app as ConfigApplication
                 val home = ComponentName(app.packageName, "${app.packageName}.MainActivity")
-                val homeIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-                lateinit var service: KeyService
+                var service: KeyService
                 var device = 100
 
                 fun installLeanbackApp(packageName: String) {
@@ -101,19 +102,20 @@ class KeyServiceTestContent :
                     return down to up
                 }
 
-                fun stockLauncherIsHome(stock: String) {
-                    fun resolved(
-                        pkg: String,
-                        name: String,
-                    ) = ResolveInfo().apply {
-                        activityInfo =
-                            ActivityInfo().apply {
-                                packageName = pkg
-                                this.name = name
-                            }
-                    }
-                    packages.addResolveInfoForIntent(Intent(homeIntent), resolved(stock, "$stock.HomeActivity"))
-                    packages.addResolveInfoForIntent(Intent(homeIntent).setPackage(stock), resolved(stock, "$stock.HomeActivity"))
+                fun stockLauncherIsHome(stock: String) = installHome(ComponentName(stock, "$stock.HomeActivity"), Intent.CATEGORY_HOME)
+
+                fun installHome(
+                    component: ComponentName,
+                    category: String,
+                ) {
+                    packages.addActivityIfNotPresent(component)
+                    packages.addIntentFilterForActivity(
+                        component,
+                        IntentFilter(Intent.ACTION_MAIN).apply {
+                            addCategory(category)
+                            addCategory(Intent.CATEGORY_DEFAULT)
+                        },
+                    )
                 }
 
                 fun pushTheme(json: String) {
@@ -493,18 +495,7 @@ class KeyServiceTestContent :
 
             test("a stock home declared only under a coocaa home category sends the tv back to the launcher") {
                 val stock = "com.tianci.movieplatform"
-                val ccHome =
-                    ResolveInfo().apply {
-                        activityInfo =
-                            ActivityInfo().apply {
-                                packageName = stock
-                                name = "$stock.CcHomeActivity"
-                            }
-                    }
-                packages.addResolveInfoForIntent(
-                    Intent(Intent.ACTION_MAIN).addCategory("android.intent.category.HOME.CC_MAIN").setPackage(stock),
-                    ccHome,
-                )
+                installHome(ComponentName(stock, "$stock.CcHomeActivity"), "android.intent.category.HOME.CC_MAIN")
                 service.start(TvConfig(stockHomeRedirect = stock))
 
                 service.handleWindow(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, stock, "$stock.CcHomeActivity")
@@ -981,6 +972,41 @@ class KeyServiceTestContent :
                 PowerMenu.available().shouldBeFalse()
                 PowerMenu.open()
                 shadowOf(service).globalActionsPerformed shouldBe listOf(AccessibilityService.GLOBAL_ACTION_POWER_DIALOG)
+            }
+
+            test("with power menu via settings the power menu is the about page and no dialog opens") {
+                service.start(TvConfig(powerMenuViaSettings = true))
+                PowerMenu.bind(service)
+
+                PowerMenu.open()
+
+                started()?.component shouldBe ComponentName("com.android.tv.settings", "com.android.tv.settings.about.AboutActivity")
+                shadowOf(service).globalActionsPerformed.shouldBeEmpty()
+            }
+
+            test("with power menu via settings a tv without the about page gets the power dialog") {
+                shadowOf(app).checkActivities(true)
+                service.start(TvConfig(powerMenuViaSettings = true))
+                PowerMenu.bind(service)
+
+                PowerMenu.open()
+
+                shadowOf(service).globalActionsPerformed shouldBe listOf(AccessibilityService.GLOBAL_ACTION_POWER_DIALOG)
+            }
+
+            test("with power menu via settings a tv that refuses the about page gets a toast and no dialog") {
+                val refusing =
+                    object : ContextWrapper(service.baseContext) {
+                        override fun startActivity(intent: Intent) = throw SecurityException("not exported")
+                    }
+                ReflectionHelpers.setField(ContextWrapper::class.java, service, "mBase", refusing)
+                service.start(TvConfig(powerMenuViaSettings = true))
+                PowerMenu.bind(service)
+
+                PowerMenu.open()
+
+                ShadowToast.getTextOfLatestToast() shouldBe service.getString(R.string.not_available)
+                shadowOf(service).globalActionsPerformed.shouldBeEmpty()
             }
 
             test("the destroy of an earlier service does not unbind the one that replaced it") {

@@ -70,7 +70,13 @@ internal class TvInputSource(
                 Log.w(TAG, "cannot follow the inputs: $e")
             }
             trySend(Unit)
-            awaitClose { runCatching { tv?.unregisterCallback(callback) } }
+            awaitClose {
+                try {
+                    tv?.unregisterCallback(callback)
+                } catch (e: RuntimeException) {
+                    Log.w(TAG, "cannot stop following the inputs: $e")
+                }
+            }
         }.conflate()
 
     private fun TvInputInfo.toInput(

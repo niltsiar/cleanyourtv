@@ -14,12 +14,14 @@ import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.test.runCurrent
 import java.util.Locale
 
+@OptIn(ExperimentalCoroutinesApi::class)
 val LibraryPresenterTest by testSuite(testConfig = TestConfig.testScope(isEnabled = true)) {
     testFixture {
         object {

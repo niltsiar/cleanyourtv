@@ -193,7 +193,7 @@ private class ShelfRoomUiTestFixture : JUnit4RulesContext() {
                 val entries = (1..appCount).map { AppEntry(key = "pkg.$it", packageName = "pkg.$it", label = "App $it") }
                 val sources = sources(apps = flowOf(AppList(entries)), inputs = flowOf(FourPorts))
                 TvTheme(look = testLook, motion = Motion(current.animations, current.reducedMotion, current.focusOvershoot)) {
-                    val viewModel = rememberHomeViewModel(sources, current, mutableListOf())
+                    val viewModel = rememberHomeViewModel(sources, current)
                     val state = viewModel.uiState.collectAsState()
                     HomeScreen(
                         state = { state.value },

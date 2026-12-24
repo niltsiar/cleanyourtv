@@ -15,6 +15,8 @@ android {
         applicationId = providers.gradleProperty("launcherApplicationId").getOrElse("dev.niltsiar.tvhome")
         // -PbootListing=true builds BootListing enabled, for Hisense's Launch Management (see the manifest).
         manifestPlaceholders["bootListing"] = providers.gradleProperty("bootListing").getOrElse("false")
+        // For the unit tests' manifest, which takes no variant placeholder; onVariants below sets it for every APK.
+        manifestPlaceholders["launcherProcessName"] = applicationId.orEmpty()
         versionCode = 1
         versionName = "0.1.0"
     }
@@ -43,9 +45,16 @@ android {
     }
 }
 
-// The baseline profile plugin points the benchmarkRelease sources at the release ones, which hides this variant's own
-// manifest overlay. Its finalizeDsl runs first, so this one points the manifest back.
 androidComponents {
+    // -PlauncherProcessName=:home keeps the launcher alive in standby on Xiaomi MFTP0 (see the manifest).
+    onVariants { variant ->
+        variant.manifestPlaceholders.put(
+            "launcherProcessName",
+            providers.gradleProperty("launcherProcessName").orElse(variant.applicationId),
+        )
+    }
+    // The baseline profile plugin points the benchmarkRelease sources at the release ones, which hides this variant's own
+    // manifest overlay. Its finalizeDsl runs first, so this one points the manifest back.
     finalizeDsl {
         android.sourceSets
             .getByName("benchmarkRelease")

@@ -71,7 +71,7 @@ private class HomeFocusMemoryUiTestFixture : JUnit4RulesContext() {
         }
         compose.setContent {
             TvTheme(look = Look.Glass) {
-                val viewModel = rememberHomeViewModel(sources(focusMemory = memory), config, mutableListOf())
+                val viewModel = rememberHomeViewModel(sources(focusMemory = memory), config)
                 val state = viewModel.uiState.collectAsState()
                 HomeScreen(
                     state = { state.value },

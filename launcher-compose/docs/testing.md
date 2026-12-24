@@ -277,8 +277,11 @@ pictures loaded off the main thread.
 Home bakes its frost and the cinematic scrim on `LocalBakeDispatcher`; a golden test provides `Dispatchers.Unconfined`.
 
 Robolectric's native graphics draw the goldens, so an update of Robolectric or of its Skia build can change pixels. Such
-an update re-records the goldens, and a reviewer checks the changed images one by one. The goldens were recorded on macOS;
-whether Linux renders them the same is not verified, as no CI job runs these tests.
+an update re-records the goldens, and a reviewer checks the changed images one by one. The goldens were recorded on macOS
+and pass on Linux too. No CI job runs these tests.
+
+On Linux a test whose path is long fails with `File name too long`: Robolectric names a temp folder after the path, and a
+file name there holds 255 bytes.
 
 ## Running and filtering
 

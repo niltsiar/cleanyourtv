@@ -70,7 +70,7 @@ internal object WallpaperThumbnail {
             } else {
                 @Suppress("DEPRECATION")
                 BitmapRegionDecoder.newInstance(file.path, false)
-            } ?: return null
+            }
         val region =
             try {
                 decoder.decodeRegion(crop, options)

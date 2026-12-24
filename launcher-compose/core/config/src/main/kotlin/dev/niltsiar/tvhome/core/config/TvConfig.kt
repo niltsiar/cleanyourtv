@@ -285,6 +285,8 @@ public data class TvConfig(
     val restoreKeyServices: Boolean = false,
     /** Restart TV in the Settings menu asks on Home, then the key service presses Restart in the system power dialog. */
     val restartPress: Boolean = false,
+    /** Restart TV opens the About page of TV Settings, for firmware whose system power dialog crashes the system UI. */
+    val powerMenuViaSettings: Boolean = false,
     /**
      * A sleep timer in the Settings menu and the app_keys word sleep_timer: the key service puts the TV in standby when it
      * ends, after a card over the last 60 s. Needs the key service bound and Android 9.
@@ -305,7 +307,10 @@ public data class TvConfig(
     val clockGlow: Boolean = true,
     /** The language the launcher shows itself in instead of the TV's; null follows the TV. */
     val locale: Locale? = null,
-)
+) {
+    /** [restartPress] needs the system power dialog, which [powerMenuViaSettings] keeps closed. */
+    public val restartAsks: Boolean get() = restartPress && !powerMenuViaSettings
+}
 
 /** A point on Earth: [latitude] -90 to 90 and [longitude] -180 to 180, in degrees. */
 public data class Place(

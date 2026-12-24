@@ -18,6 +18,7 @@ import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -33,6 +34,7 @@ import java.time.ZoneId
 import java.util.Locale
 
 /** A pinned input's tile on Home: what OK and its menu do, and what its live state leaves alone. */
+@OptIn(ExperimentalCoroutinesApi::class)
 val HomeInputTilesTest by testSuite(testConfig = TestConfig.testScope(isEnabled = true)) {
     testFixture {
         object {

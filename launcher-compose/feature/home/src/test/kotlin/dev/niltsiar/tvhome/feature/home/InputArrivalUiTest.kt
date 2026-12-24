@@ -156,7 +156,7 @@ private class InputArrivalUiTestFixture : JUnit4RulesContext() {
         val sources = sources(inputs = inputs)
         compose.setContent {
             TvTheme(look = Look.Glass, motion = motion) {
-                val viewModel = rememberHomeViewModel(sources, config, effects)
+                val viewModel = rememberHomeViewModel(sources, config) { effects += it }
                 val state = viewModel.uiState.collectAsState()
                 HomeScreen(
                     state = { state.value },

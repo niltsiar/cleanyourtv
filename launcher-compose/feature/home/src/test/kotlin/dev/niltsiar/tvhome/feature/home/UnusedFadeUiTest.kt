@@ -180,7 +180,7 @@ private class UnusedFadeUiTestFixture : JUnit4RulesContext() {
             )
         compose.setContent {
             TvTheme(look = testLook, motion = motion) {
-                val viewModel = rememberHomeViewModel(sources, config, mutableListOf())
+                val viewModel = rememberHomeViewModel(sources, config)
                 val state = viewModel.uiState.collectAsState()
                 HomeScreen(
                     state = { state.value },

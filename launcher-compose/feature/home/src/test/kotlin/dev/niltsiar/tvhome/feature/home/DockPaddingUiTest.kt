@@ -336,7 +336,7 @@ private class DockPaddingUiTestFixture : JUnit4RulesContext() {
         compose.setContent {
             TvTheme(look = testLook, motion = this.motion) {
                 key(shown) {
-                    val viewModel = rememberHomeViewModel(sources, shown, mutableListOf())
+                    val viewModel = rememberHomeViewModel(sources, shown)
                     val state = viewModel.uiState.collectAsState()
                     HomeScreen(
                         state = { state.value },

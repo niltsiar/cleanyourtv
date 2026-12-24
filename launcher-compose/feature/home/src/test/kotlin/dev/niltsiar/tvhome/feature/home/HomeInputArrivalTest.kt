@@ -15,6 +15,7 @@ import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,6 +29,7 @@ private val Console = InputArrival("PlayStation 5 · HDMI 2", InputTarget.TvInpu
 private val Player = InputArrival("Apple TV · HDMI 1", InputTarget.TvInput("tv/.Cec/HDMI1"), token = 2)
 
 /** The Inputs button offers a device that was switched on while Home shows, once its port has held connected for 2 s. */
+@OptIn(ExperimentalCoroutinesApi::class)
 val HomeInputArrivalTest by testSuite(testConfig = TestConfig.testScope(isEnabled = true)) {
     testFixture {
         object {

@@ -223,7 +223,6 @@ private class TileRecompositionFixture(
                             openedSince = flowOf(0L),
                         ),
                         config,
-                        mutableListOf(),
                     )
                 val state = viewModel.uiState.collectAsState()
                 // As the host reads it: each layout is derived from the config and changes only when its own fields do.

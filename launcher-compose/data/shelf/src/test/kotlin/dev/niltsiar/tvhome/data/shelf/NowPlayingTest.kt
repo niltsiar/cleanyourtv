@@ -133,6 +133,7 @@ private fun playing(
 private fun itemOf(metadata: MediaMetadata): NowPlayingItem? =
     nowPlayingItem(Session(SPOTIFY, state(PlaybackState.STATE_PLAYING), metadata), BOOT_TO_NOW, ART_WIDTH, ART_HEIGHT)
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class NowPlayingTestContent :
     RobolectricTestSuiteContent({
         test("the playing session of the package maps to its title and artist") {

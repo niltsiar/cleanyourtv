@@ -16,7 +16,7 @@ import java.io.File
  * shrinks: when a literal moves to a token, its entry and its pin go down with it.
  */
 val LookLiteralsTest by testSuite {
-    val root = File(System.getProperty("user.dir")).parentFile
+    val root = checkNotNull(File(checkNotNull(System.getProperty("user.dir"))).parentFile)
 
     test("the scan reads every feature source file, the settings page among them") {
         val files = featureSources(root)

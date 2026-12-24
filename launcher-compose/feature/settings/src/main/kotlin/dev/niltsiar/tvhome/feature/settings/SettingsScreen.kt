@@ -42,7 +42,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.CacheDrawScope
 import androidx.compose.ui.draw.drawBehind
@@ -286,7 +285,6 @@ public class PageNotice {
  * Up and Down move between rows, onto the selected option of the next one; Left and Right move between a row's options and
  * stop at its ends. Focus cannot leave the screen.
  */
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 public fun SettingsScreen(
     state: () -> SettingsUiState,
@@ -374,9 +372,9 @@ public fun SettingsScreen(
                             }
                         }
                     }.focusProperties {
-                        exit = { FocusRequester.Cancel }
+                        onExit = { cancelFocusChange() }
                         // A closing picker drops focus back into this group; entering on the first row would scroll the list to it.
-                        enter = { returnEntry() ?: FocusRequester.Default }
+                        onEnter = { returnEntry()?.requestFocus() }
                     }.focusGroup(),
             contentAlignment = Alignment.Center,
         ) {

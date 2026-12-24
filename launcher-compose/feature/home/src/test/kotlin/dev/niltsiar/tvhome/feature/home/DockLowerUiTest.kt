@@ -385,7 +385,7 @@ private class DockLowerUiTestFixture : JUnit4RulesContext() {
         val sources = sources(apps = flowOf(AppList(apps)), inputs = inputs)
         compose.setContent {
             TvTheme(look = Look.Glass, motion = motion) {
-                val viewModel = rememberHomeViewModel(sources, config, mutableListOf())
+                val viewModel = rememberHomeViewModel(sources, config)
                 val state = viewModel.uiState.collectAsState()
                 HomeScreen(
                     state = { state.value },
@@ -413,9 +413,9 @@ private class DockLowerUiTestFixture : JUnit4RulesContext() {
 
     /** An overlay that takes focus when it opens, as the App library does. */
     @Composable
-    fun LibraryStandIn() {
+    fun LibraryStandIn(modifier: Modifier = Modifier) {
         val focus = remember { FocusRequester() }
-        Box(Modifier.testTag("library").focusRequester(focus).focusable())
+        Box(modifier.testTag("library").focusRequester(focus).focusable())
         LaunchedEffect(Unit) { focus.requestFocus() }
     }
 

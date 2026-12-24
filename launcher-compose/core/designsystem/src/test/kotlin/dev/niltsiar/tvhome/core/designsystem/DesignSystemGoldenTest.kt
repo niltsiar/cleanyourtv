@@ -505,7 +505,7 @@ private val SmallTile = DpSize(112.dp, 63.dp)
 
 @Composable
 private fun Tile(
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
     size: DpSize = DpSize(240.dp, 135.dp),
 ) {
     FocusSurface(onClick = {}, modifier = modifier.size(size)) {
@@ -578,7 +578,7 @@ private fun TypeRoles() {
 }
 
 @Composable
-private fun Pill(modifier: Modifier) {
+private fun Pill(modifier: Modifier = Modifier) {
     FocusPill(onClick = {}, modifier = modifier.size(220.dp, 46.dp)) { ink ->
         BasicText("Settings", style = TvTheme.typography.pillLabel, color = ink.content, modifier = Modifier.align(Alignment.Center))
     }

@@ -19,6 +19,7 @@ import dev.niltsiar.tvhome.core.model.WallpaperPicture
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CompletableDeferred
@@ -231,7 +232,7 @@ class SettingsPresenterTestContent :
                 settings.awaitState { it.row(SettingsRowId.InputTiles).selected == onOff.indexOf(true) }
 
                 settings.config.inputTiles shouldBe true
-                settings.state.followsTheme.shouldBeFalse()
+                settings.awaitState { !it.followsTheme }
             }
 
             test("the Start on the usual app row shows after Habit hint only while it is on and stores focus_habit_app") {
@@ -266,7 +267,7 @@ class SettingsPresenterTestContent :
                 settings.awaitState { it.row(SettingsRowId.WaitStorage).selected == onOff.indexOf(true) }
 
                 settings.config.waitStorage shouldBe true
-                settings.state.followsTheme.shouldBeFalse()
+                settings.awaitState { !it.followsTheme }
             }
 
             test("the Restart from Home row is off by default and stores restart_press") {
@@ -277,7 +278,13 @@ class SettingsPresenterTestContent :
                 settings.awaitState { it.row(SettingsRowId.RestartPress).selected == onOff.indexOf(true) }
 
                 settings.config.restartPress shouldBe true
-                settings.state.followsTheme.shouldBeFalse()
+                settings.awaitState { !it.followsTheme }
+            }
+
+            test("the Restart from Home row is hidden while the theme sends the power menu to settings") {
+                val rows = settingsSections(TvConfig(powerMenuViaSettings = true)).flatMap { it.rows }.map { it.id }
+
+                rows shouldNotContain SettingsRowId.RestartPress
             }
 
             test("the Sleep timer row is off by default and stores sleep_timer") {
@@ -288,7 +295,7 @@ class SettingsPresenterTestContent :
                 settings.awaitState { it.row(SettingsRowId.SleepTimer).selected == onOff.indexOf(true) }
 
                 settings.config.sleepTimer shouldBe true
-                settings.state.followsTheme.shouldBeFalse()
+                settings.awaitState { !it.followsTheme }
             }
 
             test("the Quick panel row is off by default and stores quick_panel") {
@@ -299,7 +306,7 @@ class SettingsPresenterTestContent :
                 settings.awaitState { it.row(SettingsRowId.QuickPanel).selected == onOff.indexOf(true) }
 
                 settings.config.quickPanel shouldBe true
-                settings.state.followsTheme.shouldBeFalse()
+                settings.awaitState { !it.followsTheme }
             }
 
             test("a row selects the option the theme holds and shows none for a value it does not offer") {
@@ -478,10 +485,9 @@ class SettingsPresenterTestContent :
                 settings.awaitState { it.picker != null }
 
                 settings.viewModel.actions.onPickStartApp(0)
-                settings.awaitState { it.picker == null && it.followsTheme }
+                settings.awaitState { it.picker == null && it.followsTheme && it.openOnStart == OptionLabel.Res(R.string.settings_off) }
 
                 settings.pickedApp.shouldBeNull()
-                settings.state.openOnStart shouldBe OptionLabel.Res(R.string.settings_off)
                 settings.skippedAt shouldBe emptyList<String?>()
             }
 

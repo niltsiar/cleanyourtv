@@ -5,8 +5,6 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageInfo
-import android.content.pm.ResolveInfo
-import android.net.Uri
 import android.provider.Settings
 import de.infix.testBalloon.framework.core.TestConfig
 import de.infix.testBalloon.framework.core.testSuite
@@ -37,16 +35,16 @@ class SystemSettingsTestContent :
 
                 fun settings(vpnApp: String? = null) = SystemSettings(app, listOf("broken", vendor), opened::add) { vpnApp }
 
-                fun answerStandardAction(activity: String) {
-                    val info =
-                        ResolveInfo().apply {
-                            activityInfo =
-                                ActivityInfo().apply {
-                                    name = activity
-                                    packageName = "com.android.settings"
-                                }
-                        }
-                    packages.addResolveInfoForIntent(Intent(Settings.ACTION_SETTINGS), info)
+                fun answerStandardAction(activity: String) = answer(activity, IntentFilter(Settings.ACTION_SETTINGS))
+
+                /** [activity] of the settings app answers intents that match [filter]. */
+                fun answer(
+                    activity: String,
+                    filter: IntentFilter,
+                ) {
+                    val component = ComponentName("com.android.settings", activity)
+                    packages.addActivityIfNotPresent(component)
+                    packages.addIntentFilterForActivity(component, filter.apply { addCategory(Intent.CATEGORY_DEFAULT) })
                 }
 
                 fun install(packageName: String) = packages.installPackage(PackageInfo().apply { this.packageName = packageName })
@@ -135,16 +133,7 @@ class SystemSettingsTestContent :
 
             test("the network button opens wifi settings without a vpn app") {
                 answerStandardAction("com.android.settings.Settings")
-                packages.addResolveInfoForIntent(
-                    Intent(Settings.ACTION_WIFI_SETTINGS),
-                    ResolveInfo().apply {
-                        activityInfo =
-                            ActivityInfo().apply {
-                                name = "Wifi"
-                                packageName = "com.android.settings"
-                            }
-                    },
-                )
+                answer("com.android.settings.Wifi", IntentFilter(Settings.ACTION_WIFI_SETTINGS))
 
                 settings(vpnApp = "com.vpn.missing").openNetwork().shouldBeTrue()
 
@@ -186,15 +175,9 @@ class SystemSettingsTestContent :
             test("app info is offered only where the tv has a page for it") {
                 settings().hasAppInfo("com.example.app").shouldBeFalse()
 
-                packages.addResolveInfoForIntent(
-                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:com.example.app")),
-                    ResolveInfo().apply {
-                        activityInfo =
-                            ActivityInfo().apply {
-                                name = "AppInfo"
-                                packageName = "com.android.settings"
-                            }
-                    },
+                answer(
+                    "com.android.settings.AppInfo",
+                    IntentFilter(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply { addDataScheme("package") },
                 )
 
                 settings().hasAppInfo("com.example.app").shouldBeTrue()

@@ -1,10 +1,11 @@
 package dev.niltsiar.tvhome.data.inputs
 
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageInfo
-import android.content.pm.ResolveInfo
 import android.os.Looper
 import android.provider.Settings
 import de.infix.testBalloon.framework.core.testSuite
@@ -78,37 +79,30 @@ class OpenOnStartTestContent :
 
                 fun liveTvApp() = tvApp("com.tv.live")
 
-                /** An app with a TV entry point, as the package manager answers for one package and for all of them. */
+                /** An app with a TV entry point, `pkg/pkg.Main` unless [entry] names another. */
                 fun tvApp(
                     pkg: String,
                     label: String = pkg,
-                ) {
-                    val info =
-                        ResolveInfo().apply {
-                            nonLocalizedLabel = label
-                            activityInfo =
-                                ActivityInfo().apply {
-                                    packageName = pkg
-                                    name = "$pkg.Main"
-                                }
-                        }
-                    val launch = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER)
-                    shadowOf(context.packageManager).addResolveInfoForIntent(Intent(launch), info)
-                    shadowOf(context.packageManager).addResolveInfoForIntent(Intent(launch).setPackage(pkg), info)
-                }
+                    entry: String = "Main",
+                ) = installEntry(ComponentName(pkg, "$pkg.$entry"), label, Intent.CATEGORY_LEANBACK_LAUNCHER)
 
-                /** An app with only a phone entry point, `pkg/pkg.Phone`, as the package manager answers for that package. */
-                fun phoneApp(pkg: String) {
-                    val info =
-                        ResolveInfo().apply {
-                            activityInfo =
-                                ActivityInfo().apply {
-                                    packageName = pkg
-                                    name = "$pkg.Phone"
-                                }
-                        }
-                    val launch = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(pkg)
-                    shadowOf(context.packageManager).addResolveInfoForIntent(launch, info)
+                /** An app with only a phone entry point, `pkg/pkg.Phone`. */
+                fun phoneApp(pkg: String) = installEntry(ComponentName(pkg, "$pkg.Phone"), pkg, Intent.CATEGORY_LAUNCHER)
+
+                private fun installEntry(
+                    component: ComponentName,
+                    label: String,
+                    category: String,
+                ) {
+                    val packages = shadowOf(context.packageManager)
+                    packages.addOrUpdateActivity(
+                        ActivityInfo().apply {
+                            packageName = component.packageName
+                            name = component.className
+                            nonLocalizedLabel = label
+                        },
+                    )
+                    packages.addIntentFilterForActivity(component, IntentFilter(Intent.ACTION_MAIN).apply { addCategory(category) })
                 }
 
                 /** An installed app with no activity to open. */
@@ -563,7 +557,7 @@ class OpenOnStartTestContent :
                 runTest {
                     tvApp("com.zeta", "Zeta")
                     tvApp("com.alpha", "alpha")
-                    tvApp("com.alpha", "alpha again")
+                    tvApp("com.alpha", "alpha again", entry = "Second")
                     tvApp("com.beta", "Beta")
                     tvApp(context.packageName, "This launcher")
 

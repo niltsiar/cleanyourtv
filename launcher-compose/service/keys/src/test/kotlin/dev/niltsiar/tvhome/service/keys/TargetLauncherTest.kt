@@ -54,7 +54,7 @@ class TargetLauncherTestContent :
                 ) = TargetLauncher(
                     context,
                     SystemSettings(app),
-                    performGlobal = { false },
+                    performGlobal = {},
                     liveTvPackage = liveTvPackage,
                     opened = appLauncher,
                     sleepTimer = {},

@@ -12,6 +12,7 @@ import dev.niltsiar.tvhome.core.model.AppEntry
 import dev.niltsiar.tvhome.core.model.AppList
 import dev.niltsiar.tvhome.core.model.millisUntilNextDay
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,6 +30,7 @@ private val zone = ZoneId.systemDefault()
 private fun millis(time: LocalDateTime) = time.atZone(zone).toInstant().toEpochMilli()
 
 /** With unused_fade_days, Home works out which grid tiles are faded when it loads, and again at each local midnight while it shows. */
+@OptIn(ExperimentalCoroutinesApi::class)
 val HomeUnusedFadeTest by testSuite(testConfig = TestConfig.testScope(isEnabled = true)) {
     testFixture {
         object {

@@ -258,7 +258,7 @@ private class HabitHintUiTestFixture : JUnit4RulesContext() {
         compose.setContent {
             TvTheme(look = testLook, motion = motion) {
                 colours = TvTheme.lookColors
-                viewModel = rememberHomeViewModel(sources, config, mutableListOf())
+                viewModel = rememberHomeViewModel(sources, config)
                 val state = viewModel.uiState.collectAsState()
                 HomeScreen(
                     state = { state.value },

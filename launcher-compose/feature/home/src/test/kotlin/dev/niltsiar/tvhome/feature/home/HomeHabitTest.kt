@@ -12,6 +12,7 @@ import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -23,6 +24,7 @@ import java.util.Locale
 private const val QUARTER_HOUR = 15 * 60 * 1_000L
 
 /** With habit_hint, Home asks for the app the household usually opens now when it comes to the front and every 15 minutes while it shows. */
+@OptIn(ExperimentalCoroutinesApi::class)
 val HomeHabitTest by testSuite(testConfig = TestConfig.testScope(isEnabled = true)) {
     testFixture {
         object {

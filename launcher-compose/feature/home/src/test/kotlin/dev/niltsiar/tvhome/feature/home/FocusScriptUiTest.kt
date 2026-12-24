@@ -126,7 +126,7 @@ private class FocusScriptUiTestFixture : JUnit4RulesContext() {
                 TvTheme(look = look) {
                     val sources =
                         remember { sources(apps = flowOf(AppList(apps)), inputs = MutableStateFlow(FourPorts), shelfItems = { items }) }
-                    val viewModel = rememberHomeViewModel(sources, config, mutableListOf())
+                    val viewModel = rememberHomeViewModel(sources, config)
                     val state = viewModel.uiState.collectAsState()
                     HomeScreen(
                         state = { state.value },

@@ -18,7 +18,7 @@ internal fun SemanticsNodeInteractionsProvider.textStyle(
 ): TextStyle {
     val node = onAllNodesWithTag(tag, useUnmergedTree = true)[index].fetchSemanticsNode()
     val results = mutableListOf<TextLayoutResult>()
-    checkNotNull(node.config[SemanticsActions.GetTextLayoutResult].action).invoke(results)
+    val _ = checkNotNull(node.config[SemanticsActions.GetTextLayoutResult].action).invoke(results)
     return results.single().layoutInput.style
 }
 

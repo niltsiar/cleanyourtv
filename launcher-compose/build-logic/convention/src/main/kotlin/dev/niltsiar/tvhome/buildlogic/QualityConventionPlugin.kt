@@ -59,7 +59,4 @@ private fun Lint.configureLint() {
     checkDependencies = false
     // A language ported from the reference launcher can lack strings; they fall back to English.
     informational += "MissingTranslation"
-    textReport = true
-    htmlReport = false
-    xmlReport = false
 }

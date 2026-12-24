@@ -109,7 +109,7 @@ private class HaloClipUiTestFixture : JUnit4RulesContext() {
         val sources = sources(apps = flowOf(AppList(apps, 0)))
         compose.setContent {
             TvTheme(look = testLook, focusStyle = style) {
-                val viewModel = rememberHomeViewModel(sources, config, mutableListOf())
+                val viewModel = rememberHomeViewModel(sources, config)
                 val state = viewModel.uiState.collectAsState()
                 HomeScreen(
                     state = { state.value },

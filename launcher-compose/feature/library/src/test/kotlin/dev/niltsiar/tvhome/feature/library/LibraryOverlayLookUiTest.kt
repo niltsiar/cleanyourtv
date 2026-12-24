@@ -45,6 +45,7 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.LayoutDirection
@@ -2074,13 +2075,14 @@ private class LibraryOverlayLookUiFixture(
     /** The laid-out name on the card of [name]: the text of its first word is how the card is found. */
     fun nameLayout(name: String): TextLayoutResult {
         val results = mutableListOf<TextLayoutResult>()
-        compose
-            .onNode(
-                hasText(name.substringBefore(' ').take(8), substring = true) and hasAnyAncestor(hasTestTag("card:${key(name)}")),
-                useUnmergedTree = true,
-            ).fetchSemanticsNode()
-            .config[SemanticsActions.GetTextLayoutResult]
-            .action!!(results)
+        val _ =
+            compose
+                .onNode(
+                    hasText(name.substringBefore(' ').take(8), substring = true) and hasAnyAncestor(hasTestTag("card:${key(name)}")),
+                    useUnmergedTree = true,
+                ).fetchSemanticsNode()
+                .config[SemanticsActions.GetTextLayoutResult]
+                .action!!(results)
         return results.single()
     }
 
@@ -2097,7 +2099,7 @@ private class LibraryOverlayLookUiFixture(
     /** [layout]'s text laid out at its style's own size in the same box, as without autoSize. */
     fun unshrunk(layout: TextLayoutResult): TextLayoutResult {
         val input = layout.layoutInput
-        return TextMeasurer(input.fontFamilyResolver, input.density, input.layoutDirection)
+        return TextMeasurer(input.fontFamilyResolver, LocaleList(Locale.getDefault().toLanguageTag()), input.density, input.layoutDirection)
             .measure(input.text, input.style, input.overflow, input.softWrap, input.maxLines, constraints = input.constraints)
     }
 
@@ -2105,7 +2107,7 @@ private class LibraryOverlayLookUiFixture(
 
     fun SemanticsNodeInteraction.textStyle(): TextStyle {
         val layouts = mutableListOf<TextLayoutResult>()
-        fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!(layouts)
+        val _ = fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!(layouts)
         return layouts.single().layoutInput.style
     }
 

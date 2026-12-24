@@ -45,7 +45,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
@@ -174,7 +173,6 @@ public fun LibraryOverlay(
     if (shown) LibraryScreen(state, layout, actions, art, modifier)
 }
 
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun LibraryScreen(
     state: () -> LibraryUiState,
@@ -207,7 +205,7 @@ internal fun LibraryScreen(
                 .testTag("library")
                 .semantics { testTagsAsResourceId = true }
                 .onPreviewKeyEvent { hold.eatsOkUp(it) || (layout.leastUsed && it.switchesOrder(actions)) }
-                .focusProperties { exit = { FocusRequester.Cancel } }
+                .focusProperties { onExit = { cancelFocusChange() } }
                 .focusGroup(),
         contentAlignment = Alignment.Center,
     ) {

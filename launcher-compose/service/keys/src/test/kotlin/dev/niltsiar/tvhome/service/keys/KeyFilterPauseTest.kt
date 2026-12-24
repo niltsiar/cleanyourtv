@@ -82,7 +82,7 @@ class KeyFilterPauseTestContent :
         testFixture {
             object {
                 val app: Application = RuntimeEnvironment.getApplication()
-                lateinit var service: KeyService
+                var service: KeyService
 
                 fun filtering() = service.serviceInfo.flags and FILTER != 0
 

@@ -137,7 +137,7 @@ private class TideUiTestFixture : JUnit4RulesContext() {
         val sources = sources(apps = apps)
         compose.setContent {
             TvTheme(look = config.look, seed = { Color(0xFFFF6A3D) }, motion = config.motion()) {
-                val viewModel = rememberHomeViewModel(sources, config, mutableListOf())
+                val viewModel = rememberHomeViewModel(sources, config)
                 val state = viewModel.uiState.collectAsState()
                 HomeScreen(
                     state = { state.value },

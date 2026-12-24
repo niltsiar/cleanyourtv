@@ -44,6 +44,9 @@ private const val TAG = "TvHome.Keys"
 private const val BOOT_PREFS = "boot"
 private const val PROBE_BOOT_KEY = "probe_boot"
 
+/** The page of TV Settings that holds Restart on SHIELD (Android TV 11). */
+private val TvSettingsAbout = ComponentName("com.android.tv.settings", "com.android.tv.settings.about.AboutActivity")
+
 /**
  * The remote's buttons that only the stock launcher answered, from any app. One accessibility service does it all:
  * app_keys (keycodes, scancodes, "hold:" and "front:" entries), the Settings key, the Input button (input_key_keycodes,
@@ -52,8 +55,9 @@ private const val PROBE_BOOT_KEY = "probe_boot"
  * stock_home_redirect, power_on_home and power_on_home_always. With restore_key_services, [ServiceRepair] puts the service
  * back on the enabled list after a force stop. With the opt-in broadcast of [GuardConfig], the service leaves the list while
  * the screen is off and [GuardKeep] lists it again at screen-on. With restart_press, [RestartPress] presses Restart in the
- * system power dialog for Home. With sleep_timer, [SleepCountdown] puts the TV in standby when the timer Home or a key set ends.
- * With quick_panel and the key filter on, [QuickPanelControl] takes the Home key and opens its panel on a held press.
+ * system power dialog for Home; power_menu_via_settings opens the About page in place of that dialog. With sleep_timer,
+ * [SleepCountdown] puts the TV in standby when the timer Home or a key set ends. With quick_panel and the key filter on,
+ * [QuickPanelControl] takes the Home key and opens its panel on a held press.
  *
  * The config and the Open on start pick come from the app's [ConfigRepositoryOwner] and are followed: the maps are read in
  * again when a value the service uses changes (see [KeyServiceConfig]). An app a key opens is noted through the app's
@@ -211,7 +215,7 @@ public class KeyService : AccessibilityService() {
                     config.panelLook,
                     (application as HouseSeedOwner).houseSeed,
                     sleepTimer != null,
-                    config.restartPress,
+                    config.restartAsks,
                     ::openHome,
                     ::runPanelRow,
                 )
@@ -224,7 +228,7 @@ public class KeyService : AccessibilityService() {
             PanelRow.Inputs -> openInputSwitcher()
             PanelRow.Screensaver -> launcher?.launch(ActionWord.Screensaver.word)
             PanelRow.Mute -> launcher?.launch(ActionWord.Mute.word)
-            PanelRow.Restart -> performGlobalAction(GLOBAL_ACTION_POWER_DIALOG)
+            PanelRow.Restart -> openPowerMenu()
             PanelRow.ConfirmRestart -> pressRestart()
             PanelRow.LauncherSettings -> homeIntent(LauncherIntents.launcherSettings(packageName))?.let { startActivitySafely(it) }
             PanelRow.CancelRestart -> Unit
@@ -469,6 +473,23 @@ public class KeyService : AccessibilityService() {
     /** [powerOn] marks the Home that the TV coming on brings up, which focus_habit_app leaves on the first tile. */
     private fun openHome(powerOn: Boolean = false) {
         homeOpener?.open(powerOn)
+    }
+
+    /** The system power dialog. With power_menu_via_settings, the About page of TV Settings, and the dialog where there is none. */
+    internal fun openPowerMenu() {
+        if (!config.powerMenuViaSettings) {
+            performGlobalAction(GLOBAL_ACTION_POWER_DIALOG)
+            return
+        }
+        try {
+            startActivity(Intent().setComponent(TvSettingsAbout).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (e: ActivityNotFoundException) {
+            Log.w(TAG, "no About page: $e")
+            performGlobalAction(GLOBAL_ACTION_POWER_DIALOG)
+        } catch (e: SecurityException) {
+            Log.w(TAG, "cannot open the About page: $e")
+            Toast.makeText(this, R.string.not_available, Toast.LENGTH_SHORT).show()
+        }
     }
 
     /** restart_press, from Home's confirm: the only place the service reads window content. */

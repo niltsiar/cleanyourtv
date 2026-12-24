@@ -6,16 +6,16 @@ upstream and adds TV Home, a second launcher for Android TV and Google TV writte
 ## What upstream is
 
 cleanyourtv cleans up an Android or Google TV over Wi-Fi. An AI coding agent follows
-[PROMPT.md](/PROMPT.md): it backs up the TV, turns off the preinstalled apps you do not want (disables them, never
+[PROMPT.md](../PROMPT.md): it backs up the TV, turns off the preinstalled apps you do not want (disables them, never
 uninstalls them), and installs a simple home screen. `tools/restore.sh` undoes every step. The upstream
-[README](/README.md) explains the whole flow, the tested TV models and the tools. All of it works the same in this fork,
+[README](../README.md) explains the whole flow, the tested TV models and the tools. All of it works the same in this fork,
 and the fork merges upstream's changes regularly.
 
-The home screen that upstream installs is a Java launcher, in [`launcher/`](/launcher/), package `com.gathin.tvhome`.
+The home screen that upstream installs is a Java launcher, in [`launcher/`](../launcher/), package `com.gathin.tvhome`.
 
 ## What this fork adds
 
-TV Home is a rewrite of that home screen, in [`launcher-compose/`](/launcher-compose/), package `dev.niltsiar.tvhome`.
+TV Home is a rewrite of that home screen, in [`launcher-compose/`](../launcher-compose/), package `dev.niltsiar.tvhome`.
 It installs beside the Java launcher, and a script switches which one is Home. So far it is tested on one TV, a Sony
 Bravia with Android TV 12.
 
@@ -31,11 +31,11 @@ Themes written for the Java launcher load in TV Home without changes: it reads t
 same meaning, the cinematic Home (`cinematic_home`) included. A few defaults differ, so a theme can look slightly
 different. For example, a tile that takes focus does not bounce past its final size unless the theme sets
 `focus_overshoot`. TV Home also adds theme keys of its own, such as the light that the focused dock tile casts on the
-dock's rim. [ADR 0003](/launcher-compose/docs/adr/0003-theme-keys-and-the-original-launcher.md) lists every difference
+dock's rim. [ADR 0003](../launcher-compose/docs/adr/0003-theme-keys-and-the-original-launcher.md) lists every difference
 and every key TV Home adds.
 
 The remote's Home, Input, Settings and app keys go through one accessibility service, which the install script below
-turns on ([ADR 0001](/launcher-compose/docs/adr/0001-one-key-service.md)).
+turns on ([ADR 0001](../launcher-compose/docs/adr/0001-one-key-service.md)).
 
 The standby guard is for a TV whose power key cannot wake the set while the key service stays on with the screen off
 (seen on a TCL). It is off by default. No theme key or setting turns it on: only `GUARD=1 scripts/switch-home.sh new`
@@ -125,7 +125,9 @@ System:
   their tiles from the start.
 - **Restart TV from Home.** Restart TV in the Settings button's menu asks on Home first, with Cancel focused. Restart then
   presses Restart in the TV's own power menu for you, for TVs where the remote cannot move in that menu. Where Home
-  cannot find that Restart item, it presses nothing, closes the menu and says so.
+  cannot find that Restart item, it presses nothing, closes the menu and says so. On a TV whose power menu crashes (seen
+  on a SHIELD with Android TV 11), a theme with `power_menu_via_settings` makes Restart TV open the About page of the
+  TV's settings, which has its own Restart, and this row does not show.
 - **Sleep timer.** With the key service on, a Sleep timer row in the Settings button's menu steps Off, 15, 30,
   60, 90 and 120 minutes, and a remote button can do the same. A moon and the minutes left show beside the clock on Home.
   One minute before the end a small card shows over what plays: OK gives 15 more minutes, Back cancels the timer.
@@ -145,7 +147,7 @@ TV Home has no `INTERNET` permission. The poster helper is a separate, optional 
 poster addresses of the cards about to show, and the helper fetches those pictures. It fetches `https` pictures only from
 hosts whose addresses are all public. It fetches pictures from private addresses on your home network, over `http` or
 `https`, only when Pictures from your network is on too. Home sends addresses only to a helper signed with Home's own
-key, so build both on the same machine. [companion/posters/README.md](/launcher-compose/companion/posters/README.md) gives
+key, so build both on the same machine. [companion/posters/README.md](../launcher-compose/companion/posters/README.md) gives
 its full rules and limits.
 
 ## Screenshots
@@ -172,7 +174,7 @@ household's viewing shows.
 
 ## Build and install TV Home
 
-You need JDK 21, the Android SDK and ADB access to the TV (the upstream [PROMPT.md](/PROMPT.md) sets that up).
+You need JDK 21, the Android SDK and ADB access to the TV (the upstream [PROMPT.md](../PROMPT.md) sets that up).
 
 Build and install TV Home, push a theme to it, then make it Home:
 
@@ -201,6 +203,12 @@ On a Hisense TV where the key service does not come back after a restart (`songs
 `./gradlew :app:assembleRelease -PbootListing=true`. TV Home then declares a boot receiver that does nothing, so
 Device Assistant > App Manager > Self-launched applications lists it and you can switch it on there. Other builds
 declare that receiver disabled.
+
+On a Xiaomi TV with model `MiTV-MFTP0` (Android 9), standby force-stops the launcher and the TV wakes on the stock home.
+Build with `./gradlew :app:assembleRelease -PlauncherApplicationId=com.ts.launcher -PlauncherProcessName=:home`: the
+firmware spares a process whose name has a colon. The application ID is one its Home allowlist accepts, so set
+`TV_PACKAGE=com.ts.launcher` for the theme and switch scripts, and use it in the `cmd package compile` line too. This is
+not tested with TV Home on that TV.
 
 Optional: for App highlights posters from the web, build and install the poster helper in `launcher-compose`. Build it
 in the same checkout, on the same machine, as TV Home: Home sends poster addresses only to a helper signed with its own
@@ -231,6 +239,6 @@ wrapper, run `./gradlew wrapper --gradle-version <version>` twice.
 ## Credit and licence
 
 The debloat tools, the themes and the Java launcher are the work of the upstream project and its contributors. TV Home
-is new Kotlin code, written to match that launcher's features and theme keys. Both are under the [MIT licence](/LICENSE). Third-party pictures in
+is new Kotlin code, written to match that launcher's features and theme keys. Both are under the [MIT licence](../LICENSE). Third-party pictures in
 `launcher-compose/` keep their own licences, listed in
-[launcher-compose/CREDITS.md](/launcher-compose/CREDITS.md).
+[launcher-compose/CREDITS.md](../launcher-compose/CREDITS.md).

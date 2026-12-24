@@ -693,7 +693,7 @@ private class AppShelfUiTestFixture : JUnit4RulesContext() {
             )
         compose.setContent {
             TvTheme(look = testLook, motion = motion) {
-                val viewModel = rememberHomeViewModel(sources, config, effects).also { viewModel = it }
+                val viewModel = rememberHomeViewModel(sources, config) { effects += it }.also { viewModel = it }
                 val state = viewModel.uiState.collectAsState()
                 HomeScreen(
                     state = { state.value },
