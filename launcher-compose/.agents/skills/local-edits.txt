@@ -1,0 +1,1 @@
+android-permissions-security a pipe inside a table cell is escaped, tests/test_markdown_tables.py asks for it
