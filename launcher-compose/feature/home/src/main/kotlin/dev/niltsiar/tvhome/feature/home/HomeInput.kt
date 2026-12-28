@@ -98,8 +98,12 @@ internal class HomeInput(
     /** The library was opened from the top bar button, so closing it returns there. */
     var fromTopBar = false
 
+    /** The count of Home presses this screen has acted on, null before it looked. */
+    var pressesSeen: Int? = null
+
     /** The last Home press was an arrival and no key has gone down since. */
-    private var arrivalOpen = false
+    var arrivalOpen = false
+        private set
 
     /** A Home press reached Home; [arrives] when it brought Home back from outside. */
     fun homePressed(arrives: Boolean) {

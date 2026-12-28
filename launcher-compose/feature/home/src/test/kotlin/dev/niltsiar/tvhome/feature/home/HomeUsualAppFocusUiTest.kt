@@ -3,6 +3,7 @@ package dev.niltsiar.tvhome.feature.home
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -87,6 +88,36 @@ class HomeUsualAppFocusUiTestContent :
                     compose.onNodeWithTag("tile:pkg.3").assertIsFocused()
                 }
 
+                test("a key pressed while focus is on its way to the usual app keeps focus where the key put it$named") {
+                    testLook = theme
+
+                    showHome(UsualAppFocus)
+                    answer = CompletableDeferred()
+                    compose.mainClock.autoAdvance = false
+                    arriveFromApp(settled = false)
+                    compose.mainClock.advanceTimeBy(HABIT_ANSWER_MS)
+                    answer.complete(Unit)
+                    compose.mainClock.advanceTimeByFrame()
+                    viewModel.uiState.value.focusRequest
+                        ?.target shouldBe "pkg.18"
+                    compose.onNodeWithTag("tile:pkg.1").assertIsFocused()
+                    compose.onRoot().performKeyInput { pressKey(Key.DirectionRight) }
+                    compose.mainClock.autoAdvance = true
+                    settle()
+
+                    compose.onNodeWithTag("tile:pkg.2").assertIsFocused()
+                }
+
+                test("an arrival that starts the activity again focuses the usual tile$named") {
+                    testLook = theme
+
+                    showHome(UsualAppFocus)
+                    press(Key.DirectionRight)
+                    arriveFromApp(createdAgain = true)
+
+                    compose.onNodeWithTag("tile:pkg.18").assertIsFocused()
+                }
+
                 test("the Home key while on Home focuses the first tile even with a usual app$named") {
                     testLook = theme
 
@@ -139,7 +170,14 @@ class HomeUsualAppFocusUiTestContent :
                         libraryOpen = true
                         settle()
 
-                        arriveFromApp()
+                        answer = CompletableDeferred()
+                        compose.mainClock.autoAdvance = false
+                        arriveFromApp(settled = false)
+                        compose.mainClock.advanceTimeBy(HABIT_ANSWER_MS)
+                        compose.onNodeWithTag("tile:pkg.1").assertIsFocused().assertIsDisplayed()
+                        answer.complete(Unit)
+                        compose.mainClock.autoAdvance = true
+                        settle()
 
                         compose.onNodeWithTag("tile:$app").assertIsFocused()
                     }
@@ -202,6 +240,9 @@ private class HomeUsualAppFocusUiTestFixture : JUnit4RulesContext() {
 
     var arrivalPress by mutableIntStateOf(NO_ARRIVAL)
 
+    /** A new value composes Home again over the same view model, as an activity created again does. */
+    var activity by mutableIntStateOf(0)
+
     /** The App library is up; the Home key closes it. */
     var libraryOpen by mutableStateOf(false)
 
@@ -223,20 +264,22 @@ private class HomeUsualAppFocusUiTestFixture : JUnit4RulesContext() {
             TvTheme(look = testLook) {
                 viewModel = rememberHomeViewModel(sources, config)
                 val state = viewModel.uiState.collectAsState()
-                HomeScreen(
-                    state = { state.value },
-                    layout = config.homeLayout(),
-                    onFocus = {
-                        focused += it
-                        viewModel.onFocus(it)
-                    },
-                    onClick = {},
-                    homePresses = { homePresses },
-                    arrivalPress = { arrivalPress },
-                    libraryOpen = { libraryOpen },
-                    topBar = config.topBarLayout(),
-                    actions = viewModel.actions,
-                )
+                key(activity) {
+                    HomeScreen(
+                        state = { state.value },
+                        layout = config.homeLayout(),
+                        onFocus = {
+                            focused += it
+                            viewModel.onFocus(it)
+                        },
+                        onClick = {},
+                        homePresses = { homePresses },
+                        arrivalPress = { arrivalPress },
+                        libraryOpen = { libraryOpen },
+                        topBar = config.topBarLayout(),
+                        actions = viewModel.actions,
+                    )
+                }
             }
         }
         // A TV has no touch screen; the native graphics mode starts in touch mode, where nothing takes key focus.
@@ -248,8 +291,12 @@ private class HomeUsualAppFocusUiTestFixture : JUnit4RulesContext() {
     }
 
     /** Home leaves for an app, and the Home key brings it back, as MainActivity reports an arrival from outside. */
-    fun arriveFromApp(settled: Boolean = true) {
+    fun arriveFromApp(
+        settled: Boolean = true,
+        createdAgain: Boolean = false,
+    ) {
         leaveForApp()
+        if (createdAgain) activity++
         viewModel.onStarted()
         libraryOpen = false
         homePresses++

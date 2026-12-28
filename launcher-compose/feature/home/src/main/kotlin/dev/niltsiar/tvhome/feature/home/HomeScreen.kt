@@ -865,7 +865,9 @@ private fun HomeContent(
     val currentLayout = rememberUpdatedState(layout)
     LaunchedEffect(gridState) {
         snapshotFlow { state().focusRequest }.filterNotNull().collect { request ->
-            focusOn(request.target, gridState, dockRow, currentLayout.value.singleRow, state, input)
+            focusOn(request.target, gridState, dockRow, currentLayout.value.singleRow, state, input) {
+                !request.forArrival || input.arrivalOpen
+            }
         }
     }
     LaunchedEffect(gridState) {
@@ -891,7 +893,12 @@ private fun HomeContent(
         var wasOpen = false
         snapshotFlow(libraryOpen).collect { open ->
             if (open) input.endArrival()
-            if (wasOpen && !open) {
+            val arrives = input.arrivalOpen || (homePresses() != input.pressesSeen && homePresses() == arrivalPress())
+            if (wasOpen && !open && arrives) {
+                // The Home key closed it on the way back from an app: focus is the arrival's, not the button's.
+                input.fromTopBar = false
+                input.overlayOwner = null
+            } else if (wasOpen && !open) {
                 val target = if (input.fromTopBar) LIBRARY_BUTTON_FOCUS else LIBRARY_FOCUS
                 input.fromTopBar = false
                 focusOn(target, gridState, dockRow, currentLayout.value.singleRow, state, input)
@@ -900,8 +907,13 @@ private fun HomeContent(
         }
     }
     LaunchedEffect(gridState) {
-        snapshotFlow(homePresses).drop(1).collect { press ->
+        snapshotFlow(homePresses).collect { press ->
+            val seen = input.pressesSeen
+            input.pressesSeen = press
             val arrives = press == arrivalPress()
+            // The first count is a press to act on only when it started the activity again over a state that lived on. A new
+            // state, which still waits for its apps, knows how it started.
+            if (press == seen || (seen == null && (!arrives || state().awaitingApps))) return@collect
             input.homePressed(arrives)
             if (arrives && state().config.focusesUsualApp) {
                 // Home's state asks for focus once, when it knows the usual app.
@@ -1047,6 +1059,7 @@ private suspend fun focusOn(
     singleRow: Boolean,
     state: () -> HomeUiState,
     input: HomeInput,
+    wanted: () -> Boolean = { true },
 ) {
     val grid = state().grid
     val inGrid = grid.indexOfFirst { it.key == target }
@@ -1083,7 +1096,7 @@ private suspend fun focusOn(
     }
     withFrameNanos { }
     withFrameNanos { }
-    input.focus(target)
+    if (wanted()) input.focus(target)
 }
 
 /**

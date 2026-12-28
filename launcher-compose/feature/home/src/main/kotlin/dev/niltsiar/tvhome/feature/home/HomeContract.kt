@@ -107,11 +107,15 @@ public data class Opening(
     val says: Boolean,
 )
 
-/** Focus goes to the tile with this key, or to the Settings button for [SETTINGS_FOCUS]. A new [token] asks again. */
+/**
+ * Focus goes to the tile with this key, or to the Settings button for [SETTINGS_FOCUS]. A new [token] asks again. One that is
+ * [forArrival] holds only until a key goes down.
+ */
 @Immutable
 public data class FocusRequest(
     val target: String,
     val token: Int,
+    val forArrival: Boolean = false,
 )
 
 /** The [FocusRequest.target] of the Settings button: a tile key always has a slash. */

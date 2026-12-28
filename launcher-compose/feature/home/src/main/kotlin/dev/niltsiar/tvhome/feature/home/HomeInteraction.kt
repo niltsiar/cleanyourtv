@@ -171,7 +171,7 @@ internal class HomeInteraction(
         if (!arrivalWaits) return
         arrivalWaits = false
         if (menu != null || session != null || inputsOpen) return
-        (homeTile(usual) ?: shown.all.firstOrNull())?.let { focus(it.key) }
+        (homeTile(usual) ?: shown.all.firstOrNull())?.let { focus(it.key, forArrival = true) }
     }
 
     /** The dock or grid tile of [packageName], null for null. */
@@ -951,7 +951,10 @@ internal class HomeInteraction(
         if (!sources.saveOrder(change.keys, change.docked)) effect(HomeEffect.OrderNotSaved)
     }
 
-    private fun focus(target: String?) {
-        if (target != null) focusRequest = FocusRequest(target, ++focusToken)
+    private fun focus(
+        target: String?,
+        forArrival: Boolean = false,
+    ) {
+        if (target != null) focusRequest = FocusRequest(target, ++focusToken, forArrival)
     }
 }
