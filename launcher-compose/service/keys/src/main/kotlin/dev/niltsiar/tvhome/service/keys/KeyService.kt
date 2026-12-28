@@ -372,7 +372,11 @@ public class KeyService : AccessibilityService() {
      * home_long_press_home, a "hold:" entry alone on Home runs on a held press and leaves the tap to Home.
      */
     internal fun handleKey(event: KeyEvent): Boolean {
-        if (event.action == KeyEvent.ACTION_DOWN) powerOn?.onKeyDown(event.keyCode)
+        if (event.action == KeyEvent.ACTION_DOWN) {
+            powerOn?.onKeyDown(event.keyCode)
+            quickPanel?.newPress(event.keyCode)
+            sleepTimer?.newPress(event.keyCode)
+        }
         quickPanel?.handleKey(event)?.let { return it }
         if (sleepTimer?.handleKey(event) == true) return true
         if (volume?.handle(event) == true) return true

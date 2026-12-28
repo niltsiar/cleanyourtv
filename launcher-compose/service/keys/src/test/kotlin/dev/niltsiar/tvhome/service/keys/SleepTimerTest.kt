@@ -207,6 +207,15 @@ class SleepTimerTestContent :
                 slept() shouldBe 1
             }
 
+            test("an ok on the sleep card whose up never came leaves the next ok whole") {
+                service.start(SleepOn)
+                setTimer(15)
+                idleFor(14 * MINUTE)
+                down(KeyEvent.KEYCODE_DPAD_CENTER).shouldBeTrue()
+
+                tap(KeyEvent.KEYCODE_DPAD_CENTER) shouldBe (false to false)
+            }
+
             test("back on the sleep card cancels the timer so it never fires and the state is off") {
                 service.start(SleepOn)
                 setTimer(15)

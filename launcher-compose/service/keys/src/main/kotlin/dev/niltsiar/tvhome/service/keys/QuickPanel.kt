@@ -112,14 +112,16 @@ internal class QuickPanelControl(
         }
     private var confirming by mutableStateOf(false)
     private var focus by mutableStateOf<PanelRow?>(null)
-    private var held = false
+
+    /** The Home press seen last has nothing left to do: its hold ran, or the panel closed or the service lost it. */
+    private var homeSpent = true
 
     /** The key whose DOWN the panel took, so its UP is taken too and the app never sees half a press. */
     private var taken: Int? = null
     private var screenOff: BroadcastReceiver? = null
     private val hold =
         Runnable {
-            held = true
+            homeSpent = true
             open()
         }
     private val audio = context.getSystemService(AudioManager::class.java)
@@ -163,10 +165,10 @@ internal class QuickPanelControl(
         isOpen = false
     }
 
-    /** For a service that stops receiving keys: a Home press whose UP will not come opens nothing. */
+    /** Drops the Home press now down: neither its hold nor an UP that still comes opens anything. */
     fun release() {
         timer.cancel(hold)
-        held = false
+        homeSpent = true
     }
 
     /** The Home key, DOWN and UP both taken. */
@@ -175,18 +177,23 @@ internal class QuickPanelControl(
             KeyEvent.ACTION_DOWN -> {
                 if (event.repeatCount == 0) {
                     timer.cancel(hold)
-                    held = false
+                    homeSpent = false
                     timer.post(hold, HOLD_MS)
                 }
             }
 
             KeyEvent.ACTION_UP -> {
                 timer.cancel(hold)
-                if (!held && !event.isCanceled) goHome()
-                held = false
+                if (!homeSpent && !event.isCanceled) goHome()
+                homeSpent = true
             }
         }
         return true
+    }
+
+    /** A new press of [code]: a DOWN taken before it whose UP never came no longer counts. */
+    fun newPress(code: Int) {
+        if (code == taken) taken = null
     }
 
     /** A key while the panel shows: true to take it, false to pass it to the panel's window, null for the service to go on. */
@@ -202,8 +209,11 @@ internal class QuickPanelControl(
                 if (event.action == KeyEvent.ACTION_DOWN) {
                     close()
                     taken = code
+                    true
+                } else {
+                    // The Home that opened the panel ends here; a Back went down before the panel and goes on.
+                    if (code == KeyEvent.KEYCODE_HOME) true else null
                 }
-                true
             }
 
             KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT,
