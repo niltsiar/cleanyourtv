@@ -98,24 +98,17 @@ internal class HomeInput(
     /** The library was opened from the top bar button, so closing it returns there. */
     var fromTopBar = false
 
-    /** The arrival press [arrive] last told Home's state of. */
-    private var arrivalSent = NO_ARRIVAL
+    /** The count of Home presses this screen has acted on, null before it looked. */
+    var pressesSeen: Int? = null
 
-    /** An arrival was told and no key has gone down since. */
-    private var arrivalOpen = false
+    /** The last Home press was an arrival and no key has gone down since. */
+    var arrivalOpen = false
+        private set
 
-    /**
-     * Once focus is on the first tile: tells Home's state of the arrival when [arrivalPress], the Home press that brought Home
-     * back from outside (0 for a new Home), is the latest of [homePresses] and was not told before.
-     */
-    fun arrive(
-        arrivalPress: Int,
-        homePresses: Int,
-    ) {
-        if (arrivalPress == NO_ARRIVAL || arrivalPress != homePresses || arrivalPress == arrivalSent) return
-        arrivalSent = arrivalPress
-        arrivalOpen = true
-        actions.onArrived()
+    /** A Home press reached Home; [arrives] when it brought Home back from outside. */
+    fun homePressed(arrives: Boolean) {
+        arrivalOpen = arrives
+        actions.onHomePressed(arrives)
     }
 
     /** A key down or the library opening after an arrival: Home's state no longer moves focus for it. */

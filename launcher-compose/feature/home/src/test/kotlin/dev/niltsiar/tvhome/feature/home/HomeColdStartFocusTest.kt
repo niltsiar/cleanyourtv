@@ -1,6 +1,7 @@
 package dev.niltsiar.tvhome.feature.home
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
@@ -23,6 +24,7 @@ import dev.niltsiar.tvhome.core.model.AppList
 import io.kotest.assertions.withClue
 import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableSharedFlow
 
 /** A cold start: the window asks Home for focus on its first frame, the app list arrives frames later, and its tiles show names until their art lands. */
@@ -83,49 +85,60 @@ class HomeColdStartFocusTestContent :
                 seen.filter { it != "tile:pkg.1" }.distinct() shouldBe (emptyList<String>())
             }
 
-            test("a cold start with a usual app focuses the first tile then the usual one and never the top bar") {
-                val usualFocus = config.copy(habitHint = true, focusHabitApp = true)
-                val sources = sources(apps = apps, habit = { "pkg.8" })
-                compose.runOnUiThread {
-                    compose.activity.window.decorView
-                        .requestFocusFromTouch()
-                }
-                compose.setContent {
-                    TvTheme(look = Look.Glass) {
-                        val viewModel = rememberHomeViewModel(sources, usualFocus)
-                        val state = viewModel.uiState.collectAsState()
-                        HomeScreen(
-                            state = { state.value },
-                            layout = usualFocus.homeLayout(),
-                            onFocus = viewModel::onFocus,
-                            onClick = {},
-                            arrivalPress = { 0 },
-                            topBar = usualFocus.topBarLayout(),
-                            shelfLayout = usualFocus.shelfLayout().copy(scrimAlpha = 0f),
-                            actions = viewModel.actions,
-                        )
+            for (
+            (name, answer, tile) in
+            listOf(
+                Triple("a cold start with a usual app focuses its tile and nothing before it", CompletableDeferred("pkg.2"), "pkg.2"),
+                Triple(
+                    "a cold start whose usual app is not found in time focuses the first tile",
+                    CompletableDeferred<String>(),
+                    "pkg.1",
+                ),
+            )
+            ) {
+                test(name) {
+                    val usualFocus = config.copy(habitHint = true, focusHabitApp = true)
+                    val sources = sources(apps = apps, habit = { answer.await() })
+                    lateinit var state: State<HomeUiState>
+                    compose.runOnUiThread {
+                        compose.activity.window.decorView
+                            .requestFocusFromTouch()
                     }
-                }
-                compose.mainClock.autoAdvance = false
-                compose.runOnUiThread {
-                    compose.activity.window.decorView
-                        .requestFocus()
-                }
-                val seen = mutableListOf<String>()
-                repeat(10) {
-                    compose.mainClock.advanceTimeByFrame()
-                    seen += focusedTags()
-                }
-                apps.tryEmit(AppList(NineApps))
-                repeat(30) {
-                    compose.mainClock.advanceTimeByFrame()
-                    seen += focusedTags()
-                }
-                compose.mainClock.autoAdvance = true
-                compose.waitForIdle()
+                    compose.setContent {
+                        TvTheme(look = Look.Glass) {
+                            val viewModel = rememberHomeViewModel(sources, usualFocus, arrives = true)
+                            state = viewModel.uiState.collectAsState()
+                            HomeScreen(
+                                state = { state.value },
+                                layout = usualFocus.homeLayout(),
+                                onFocus = viewModel::onFocus,
+                                onClick = {},
+                                topBar = usualFocus.topBarLayout(),
+                                shelfLayout = usualFocus.shelfLayout().copy(scrimAlpha = 0f),
+                                actions = viewModel.actions,
+                            )
+                        }
+                    }
+                    compose.mainClock.autoAdvance = false
+                    compose.runOnUiThread {
+                        compose.activity.window.decorView
+                            .requestFocus()
+                    }
+                    val seen = mutableListOf<Pair<String, String?>>()
 
-                compose.onNodeWithTag("tile:pkg.8").assertIsFocused()
-                seen.distinct() shouldBe listOf("tile:pkg.1", "tile:pkg.8")
+                    fun frame() {
+                        compose.mainClock.advanceTimeByFrame()
+                        seen += focusedTags().map { it to state.value.shelf?.key }
+                    }
+                    repeat(10) { frame() }
+                    apps.tryEmit(AppList(NineApps))
+                    repeat(60) { frame() }
+                    compose.mainClock.autoAdvance = true
+                    compose.waitForIdle()
+
+                    compose.onNodeWithTag("tile:$tile").assertIsFocused()
+                    withClue("the ring and the title it is under, frame by frame") { seen.distinct() shouldBe listOf("tile:$tile" to tile) }
+                }
             }
 
             test("the name on a tile without art reads 4 5 to 1 on its fill under the dock shade of top bar focus") {

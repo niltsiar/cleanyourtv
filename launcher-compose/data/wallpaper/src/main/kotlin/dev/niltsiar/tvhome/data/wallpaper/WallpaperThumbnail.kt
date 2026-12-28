@@ -27,8 +27,12 @@ internal object WallpaperThumbnail {
         try {
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeFile(file.path, bounds)
-            val crop = centreCrop(bounds.outWidth, bounds.outHeight, width, height)
-            crop?.let { decodeRegion(file, it, width, height) }?.asImageBitmap()
+            val orientation = PhotoOrientation.of(file)
+            // The file's own pixels are cropped and scaled, so a sideways photo is asked for its target on its side.
+            val across = if (orientation.sideways) height else width
+            val down = if (orientation.sideways) width else height
+            val crop = centreCrop(bounds.outWidth, bounds.outHeight, across, down)
+            crop?.let { decodeRegion(file, it, across, down) }?.let(orientation::upright)?.asImageBitmap()
         } catch (e: Exception) {
             Log.w(TAG, "no thumbnail for ${file.name}: $e")
             null

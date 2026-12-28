@@ -3,6 +3,9 @@
 
 Used by theme.sh and theme.ps1, and it takes no arguments: --help prints this text (no tools/venv, no
 TV_HOST and no TV needed for it), and a word it does not take is refused before the TV is asked anything.
+Both callers read the launcher's application id off the TV and pass it in LAUNCHER_PACKAGE (a firmware that
+only lets a package name it allowlists be Home needs the launcher built under that id, #3703); a run of this
+file by hand restarts the default build, com.gathin.tvhome.
 
 Exit status: 0 Home is up and the key helpers it had are bound again, or --help printed this text; 1 the TV
 ran the restart and it failed (a command it refused, or a helper that did not stay bound); 2 nothing was
@@ -16,12 +19,38 @@ import shlex
 import sys
 import time
 
-# The launcher package; TV_PACKAGE points the tools at another build of it, such as a fork's.
-PACKAGE = os.environ.get("TV_PACKAGE") or "com.gathin.tvhome"
+# TV_PACKAGE points the tools at another build of the launcher, such as a fork's, and wins over LAUNCHER_PACKAGE.
+TV_PACKAGE = os.environ.get("TV_PACKAGE")
 PACKAGE_NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+")
+# The launcher does not always run under its default id: a firmware that only lets a package name it allowlists
+# be Home needs it built with -PlauncherApplicationId (launcher/app/build.gradle), and this helper then
+# force-stopped, started and read the key helpers of a package the set does not have, so a theme that was
+# pushed and did restart Home was reported as "TV refused the command" (#3703). Both callers read the id off the
+# TV and name it here (tools/theme.sh, tools/theme.ps1); a run of this file by hand keeps the default build.
+DEFAULT_PACKAGE = "com.gathin.tvhome"
+# The activity keeps its class under another application id: -PlauncherApplicationId replaces the id only, and the
+# manifest's ".MainActivity" resolves against the namespace com.gathin.tvhome (launcher/app/build.gradle). The
+# explicit start below is the "a launcher the set has not made Home yet" path, and it used the component shorthand
+# "<id>/.MainActivity", which is expanded against the package part: on a com.ts.launcher build that named
+# com.ts.launcher.MainActivity, a class no build has, so the start failed with "Activity class does not exist" and
+# the key helpers after it were never put back. theme.sh and theme.ps1 carry the same string as LAUNCHER_ACTIVITY
+# and $launcherActivity; tests/test_theme_launcher_package.py holds all three to the namespace in build.gradle.
+ACTIVITY = "com.gathin.tvhome.MainActivity"
 SERVICES = "enabled_accessibility_services"
 FLAG = "accessibility_enabled"
 ACTION = "android.accessibilityservice.AccessibilityService"
+
+
+def package():
+    """The launcher's application id on this TV: TV_PACKAGE, else the one the caller read (LAUNCHER_PACKAGE), else
+    the default.
+
+    A value that is not a package name is not one this helper can restart, and restarting it would answer a
+    theme that is on the TV with a failure about a package nobody has, so it is the default instead."""
+    if TV_PACKAGE:
+        return TV_PACKAGE
+    chosen = os.environ.get("LAUNCHER_PACKAGE", "").strip()
+    return chosen if re.fullmatch(r"[A-Za-z0-9_.]+", chosen) else DEFAULT_PACKAGE
 
 
 def shell(dev, command):
@@ -98,17 +127,16 @@ def cycle(dev, user, saved):
                '[ "$cyt_rc" -eq 0 ] && [ "$cyt_restore_rc" -eq 0 ]')
 
 
-def launch_component(dev, user):
-    # The activity class keeps its source package when the application ID differs, so PACKAGE + "/.MainActivity"
-    # cannot be assumed. resolve-activity --brief prints the component on its last line, or "No activity found".
+def launch_component(dev, user, package_name):
+    # A build that TV_PACKAGE names can declare another class than ACTIVITY, so the TV is asked. resolve-activity --brief prints the component on its last line, or "No activity found".
     tried = ("android.intent.category.HOME", "android.intent.category.LEANBACK_LAUNCHER")
     for category in tried:
         lines = shell(dev, f"cmd package resolve-activity --brief --user {user} "
-                           f"-a android.intent.action.MAIN -c {category} -p {PACKAGE}").splitlines()
+                           f"-a android.intent.action.MAIN -c {category} -p {package_name}").splitlines()
         found = lines[-1].strip() if lines else ""
-        if re.fullmatch(re.escape(PACKAGE) + r"/[A-Za-z0-9_.$]+", found):
+        if re.fullmatch(re.escape(package_name) + r"/[A-Za-z0-9_.$]+", found):
             return found
-    raise RuntimeError(f"Could not find the launch activity of {PACKAGE}: no MAIN activity in the "
+    raise RuntimeError(f"Could not find the launch activity of {package_name}: no MAIN activity in the "
                        f"{' or '.join(c.rsplit('.', 1)[1] for c in tried)} category resolved. "
                        "Nothing was started; check that it is installed and that TV_PACKAGE is its application ID.")
 
@@ -118,23 +146,26 @@ def restart(dev, pause=time.sleep):
     if not user_text.isdecimal():
         raise RuntimeError("Could not identify the current Android user")
     user = int(user_text)
+    # One reading for the whole restart: the key helpers belong to this id, and so do the commands below.
+    launcher = package()
     get = lambda key: shell(dev, f"settings --user {user} get secure {key}")
     saved = components(get(SERVICES))
     enabled = get(FLAG)
     if enabled not in ("0", "1", "null"):
         raise RuntimeError("Could not read the accessibility enabled flag")
-    helpers = {component for component in saved if component.split("/", 1)[0] == PACKAGE}
+    helpers = {component for component in saved if component.split("/", 1)[0] == launcher}
     home = shell(dev, "cmd package resolve-activity --brief --user " + str(user)
                  + " -a android.intent.action.MAIN -c android.intent.category.HOME")
     def write(services, flag):
         shell(dev, settings_command(user, services, flag))
 
     try:
-        if home.splitlines()[-1:] and home.splitlines()[-1].startswith(PACKAGE + "/"):
+        if home.splitlines()[-1:] and home.splitlines()[-1].startswith(launcher + "/"):
             start = "-a android.intent.action.MAIN -c android.intent.category.HOME"
         else:
-            start = "-n " + shlex.quote(launch_component(dev, user))
-        shell(dev, f"am force-stop --user {user} {PACKAGE}")
+            start = "-n " + (shlex.quote(launch_component(dev, user, launcher)) if TV_PACKAGE
+                             else launcher + "/" + ACTIVITY)
+        shell(dev, f"am force-stop --user {user} {launcher}")
         shell(dev, f"am start --user {user} {start}")
         if not helpers:
             return
@@ -158,7 +189,7 @@ def restart(dev, pause=time.sleep):
                 current = components(get(SERVICES))
                 saved.update(current)
                 flag = get(FLAG)
-                bound = bound_services(shell(dev, f"dumpsys activity services {PACKAGE}"), user)
+                bound = bound_services(shell(dev, f"dumpsys activity services {launcher}"), user)
                 stable = stable + 1 if saved.keys() <= current.keys() and flag == "1" and helpers <= bound else 0
                 # Three readings span two seconds; a first successful bind alone does
                 # not catch the later removal reported on Chromecast (#994).
@@ -193,8 +224,8 @@ def main(argv=None):
         print(f"theme_restart.py takes no arguments: {', '.join(words)} would not have been used. "
               "Nothing was restarted: Home was not asked to start again.", file=sys.stderr)
         return 2
-    if not PACKAGE_NAME.fullmatch(PACKAGE):
-        print(f"TV_PACKAGE must be an Android package name such as com.gathin.tvhome, not {PACKAGE!r}. "
+    if TV_PACKAGE and not PACKAGE_NAME.fullmatch(TV_PACKAGE):
+        print(f"TV_PACKAGE must be an Android package name such as com.gathin.tvhome, not {TV_PACKAGE!r}. "
               "Nothing was restarted: Home was not asked to start again.", file=sys.stderr)
         return 2
     # Both callers use Python -I, which excludes the script directory from sys.path.

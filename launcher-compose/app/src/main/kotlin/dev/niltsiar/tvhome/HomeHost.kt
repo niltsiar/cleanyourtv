@@ -72,7 +72,10 @@ internal fun HomeHost(
     locale: Locale = LocalConfiguration.current.locales[0],
     datePattern: String = stringResource(R.string.date_format),
     viewModel: MoleculeHomeViewModel =
-        viewModel { MoleculeHomeViewModel(graph.homeSources, graph.configRepository.config, locale, datePattern) },
+        viewModel {
+            val arrives = arrivalPress() == homePresses()
+            MoleculeHomeViewModel(graph.homeSources, graph.configRepository.config, locale, datePattern, arrives = arrives)
+        },
 ) {
     SideEffect { viewModel.onLocaleChanged(locale, datePattern) }
     LaunchedEffect(viewModel) {

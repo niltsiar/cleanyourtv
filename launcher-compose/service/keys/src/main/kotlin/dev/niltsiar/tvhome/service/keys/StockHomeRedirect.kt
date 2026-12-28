@@ -1,5 +1,7 @@
 package dev.niltsiar.tvhome.service.keys
 
+import android.content.ComponentName
+
 /** stock_home_redirect: how long after a redirect the service looks again, and how many times at most. */
 internal const val REDIRECT_RECHECK_MS: Long = 1200L
 internal const val REDIRECT_RECHECKS: Int = 2
@@ -9,6 +11,17 @@ internal const val STOCK_HOME_DELAY_MS: Long = 150L
 
 /** The Google TV Assistant (voice search), which hands its results to the stock launcher's home activity. */
 internal const val ASSISTANT_PACKAGE: String = "com.google.android.katniss"
+
+private const val LAUNCHERX_PACKAGE = "com.google.android.apps.tv.launcherx"
+
+/**
+ * Whether [activity] of the stock launcher opens its home on purpose. Any activity of a stock launcher does, except in
+ * launcherx: there only the deep link aliases and their gateway do, as its boot mode DispatchActivity starts at every wake.
+ */
+internal fun opensStockHome(activity: ComponentName): Boolean =
+    activity.packageName != LAUNCHERX_PACKAGE ||
+        activity.className.endsWith("DeepLink") ||
+        activity.className.startsWith("com.google.apps.tiktok.nav.gateway.")
 
 /** How long after the Assistant or a stock launcher deep link its home window still counts as opened on purpose. */
 internal const val DEEP_LINK_WINDOW_MS: Long = 5_000L
@@ -74,7 +87,7 @@ internal class StockHomeRedirect(
         }
     }
 
-    /** The Assistant or an activity of the stock launcher came up: a stock home window soon after is opened on purpose. */
+    /** The Assistant or a deep link of the stock launcher came up: a stock home window soon after is opened on purpose. */
     fun deepLinkCameUp() {
         deepLinkUntil = now() + DEEP_LINK_WINDOW_MS
         timer.cancel(stockHomeBack)

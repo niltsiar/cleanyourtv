@@ -78,11 +78,9 @@ public class HomeMenuActions(
     public val onToggleReorder: () -> Unit = {},
     public val onReorderMove: (Arrow) -> Unit = {},
     public val onReorderOk: () -> Unit = {},
-    /** The Home key was pressed while Home shows: close the menu, the Inputs list and any mode. */
-    public val onHomePressed: () -> Unit = {},
-    /** Home was arrived at from outside, at its start or with the Home key from an app, and focus is on the first tile. */
-    public val onArrived: () -> Unit = {},
-    /** A key went down or the library opened since the last arrival. */
+    /** The Home key reached Home: close the menu, the Inputs list and any mode. True when it brought Home back from outside. */
+    public val onHomePressed: (Boolean) -> Unit = {},
+    /** A key went down or the library opened since the Home key last brought Home back from outside. */
     public val onArrivalEnded: () -> Unit = {},
 )
 

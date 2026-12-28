@@ -20,6 +20,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -61,6 +62,7 @@ internal fun homePresenter(
     onEffect: (HomeEffect) -> Unit,
     locale: Locale,
     datePattern: String,
+    arrives: Boolean = false,
 ): HomeUiState {
     val currentOnEffect by rememberUpdatedState(onEffect)
     val applied = remember(config) { mutableStateOf(config.value) }
@@ -78,7 +80,14 @@ internal fun homePresenter(
     val counts = interaction.dockCounts
     LaunchedEffect(interaction, counts) { interaction.dockCountsChanged(counts) }
     val current = applied.value
-    LaunchedEffect(interaction) { sources.apps.collect { interaction.listLoaded(it) } }
+    LaunchedEffect(interaction) {
+        // The tiles of a Home that starts by an arrival come with the usual app known, so focus never lands on another first.
+        var starts = arrives
+        sources.apps.collect { loaded ->
+            val usual = if (starts && loaded.apps.isNotEmpty()) interaction.usualAtStart().also { starts = false } else null
+            interaction.listLoaded(loaded, usual)
+        }
+    }
     LaunchedEffect(interaction) { sources.topBarApps.collect(interaction::topBarAppsLoaded) }
     LaunchedEffect(interaction) { sources.inputs.collect(interaction::inputsLoaded) }
     LaunchedEffect(events) { events.collect(interaction::handle) }
@@ -107,6 +116,10 @@ internal fun homePresenter(
     }
     LaunchedEffect(interaction, showing, current.habitHint, interaction.arrivals) {
         if (current.habitHint && showing) {
+            launch {
+                delay(HABIT_WAIT_MS)
+                interaction.habitLate()
+            }
             while (true) {
                 interaction.habitFound(sources.habit())
                 delay(HABIT_REFRESH_MS)

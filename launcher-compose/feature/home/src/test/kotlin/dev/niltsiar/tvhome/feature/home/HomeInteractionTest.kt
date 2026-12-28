@@ -515,7 +515,7 @@ val HomeInteractionTest by testSuite(testConfig = TestConfig.testScope(isEnabled
                     events.send(HomeEvent.TileMenu("pkg.2", held = true))
                     awaitMatching { it.menu != null }
 
-                    events.send(HomeEvent.HomePressed)
+                    events.send(HomeEvent.HomePressed())
 
                     (awaitMatching { it.menu == null }.menu).shouldBeNull()
                     cancelAndIgnoreRemainingEvents()
@@ -532,7 +532,7 @@ val HomeInteractionTest by testSuite(testConfig = TestConfig.testScope(isEnabled
                     events.send(HomeEvent.MenuPick(MenuRow.Move))
                     awaitMatching { it.reorder?.carried == "pkg.2" }
 
-                    events.send(HomeEvent.HomePressed)
+                    events.send(HomeEvent.HomePressed())
 
                     (awaitMatching { it.reorder == null }.reorder).shouldBeNull()
                     saves shouldBe emptyList<Pair<List<String>, Int>>()
@@ -552,7 +552,7 @@ val HomeInteractionTest by testSuite(testConfig = TestConfig.testScope(isEnabled
                     events.send(HomeEvent.ReorderMove(Arrow.Right))
                     awaitMatching { it.dock.getOrNull(2)?.key == "pkg.2" }
 
-                    events.send(HomeEvent.HomePressed)
+                    events.send(HomeEvent.HomePressed())
 
                     (awaitMatching { it.reorder == null }.reorder).shouldBeNull()
                     saves shouldBe listOf(keys(1, 3, 2, 4, 5, 6, 7, 8, 9) to -1)
@@ -774,7 +774,7 @@ val HomeInteractionTest by testSuite(testConfig = TestConfig.testScope(isEnabled
                     events.send(HomeEvent.Focus("pkg.8"))
                     awaitMatching { it.focusedKey == "pkg.8" }
 
-                    events.send(HomeEvent.HomePressed)
+                    events.send(HomeEvent.HomePressed())
 
                     awaitMatching { it.focusedKey == "pkg.1" }.focusedKey shouldBe "pkg.1"
                     cancelAndIgnoreRemainingEvents()

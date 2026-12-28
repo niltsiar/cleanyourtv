@@ -14,10 +14,14 @@ import de.infix.testBalloon.integration.robolectric.robolectric
 import de.infix.testBalloon.integration.robolectric.robolectricTestSuite
 import dev.niltsiar.tvhome.core.config.Choices
 import dev.niltsiar.tvhome.core.config.Look
+import dev.niltsiar.tvhome.data.system.MinuteClock
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.runBlocking
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
@@ -103,6 +107,27 @@ class ClockActivityTestContent :
                 runBlocking { graph.configRepository.set(Choices.Look, Look.Glass) }
                 frames { dateColour() == glass }
                 dateColour() shouldBe glass
+            }
+
+            for ((time, millis, read) in listOf(Triple("unset", 0L, false), Triple("set", System.currentTimeMillis(), true))) {
+                test("a $time TV clock ${if (read) "asks" else "does not ask"} for the picture, which its time picks") {
+                    shadowOf(
+                        compose.activity.application,
+                    ).grantPermissions("${compose.activity.packageName}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION")
+                    var asked = false
+                    val clock = MinuteClock(emptyFlow(), emptyFlow(), CoroutineScope(Dispatchers.Unconfined), { millis })
+                    val timed =
+                        object : AppGraph by graph {
+                            override val minuteClock = clock
+                            override val screensaverWallpaper get() = graph.screensaverWallpaper.also { asked = true }
+                        }
+                    runBlocking { graph.configRepository.set(Choices.ClockWallpaper, true) }
+                    compose.mainClock.autoAdvance = false
+                    compose.setContent { ClockHost(timed) }
+                    frames { asked }
+
+                    asked shouldBe read
+                }
             }
         }
     })
