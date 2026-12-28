@@ -87,13 +87,14 @@ internal class WallpaperDecoder(
 
     private fun thumbnailHeight(): Int = (THUMBNAIL_WIDTH * screenHeight / screenWidth).coerceAtLeast(1)
 
-    /** The software bitmap, with the dim painted in. */
+    /** The software bitmap, upright and with the dim painted in. */
     private fun decodeCover(file: File): Bitmap? =
         try {
             val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeFile(file.path, options)
-            val width = options.outWidth
-            val height = options.outHeight
+            val orientation = PhotoOrientation.of(file)
+            val width = if (orientation.sideways) options.outHeight else options.outWidth
+            val height = if (orientation.sideways) options.outWidth else options.outHeight
             if (width <= 0 || height <= 0) return null
             val sample = WallpaperSize.sampleSize(width, height, screenWidth, screenHeight)
             if (!WallpaperSize.accepted(width / sample, height / sample)) return null
@@ -109,7 +110,10 @@ internal class WallpaperDecoder(
             // every frame (about 90% late frames on a Mali MiTV-MOOQ1, Android 10).
             options.inPreferredColorSpace = ColorSpace.get(ColorSpace.Named.SRGB)
             options.inMutable = dimColor != 0
-            BitmapFactory.decodeFile(file.path, options)?.also { if (dimColor != 0) Canvas(it).drawColor(dimColor) }
+            BitmapFactory
+                .decodeFile(file.path, options)
+                ?.also { if (dimColor != 0) Canvas(it).drawColor(dimColor) }
+                ?.let(orientation::upright)
         } catch (e: Exception) {
             Log.w(TAG, "cannot decode ${file.name}: $e")
             null
