@@ -145,6 +145,11 @@ val PowerOnHomeTest by testSuite {
         rig.power.redirects(tv).shouldBeFalse()
 
         rig.power.onScreenOff()
+        rig.power.onKeyDown(KeyEvent.KEYCODE_DPAD_DOWN)
+        rig.power.onScreenOn()
+        rig.power.redirects(tv).shouldBeFalse()
+
+        rig.power.onScreenOff()
         rig.power.onScreenOn()
         rig.timer.advance(SCREEN_ON_WINDOW_MS)
         rig.power.redirects(tv).shouldBeFalse()

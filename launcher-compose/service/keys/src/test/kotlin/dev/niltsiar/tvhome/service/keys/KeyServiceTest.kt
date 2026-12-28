@@ -922,6 +922,8 @@ class KeyServiceTestContent :
                 shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMinutes(10))
                 service.start(TvConfig(powerOnHomeAlways = true))
                 screenOff()
+                @Suppress("DEPRECATION")
+                shadowOf(app.getSystemService(PowerManager::class.java)).setIsInteractive(true) // awake, its broadcast still to come
                 service.handleKey(key(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_DOWN))
                 service.start(TvConfig(powerOnHomeAlways = true, consumeVolumeKeys = true))
 
@@ -929,6 +931,20 @@ class KeyServiceTestContent :
                 idleFor(POWER_ON_ALWAYS_DELAY_MS)
 
                 homeStarted().shouldBeFalse()
+            }
+
+            test("a new config before the screen off broadcast came does not cost the next power on its home") {
+                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMinutes(10))
+                service.start(TvConfig(powerOnHomeAlways = true))
+                service.handleKey(key(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_DOWN))
+                @Suppress("DEPRECATION")
+                shadowOf(app.getSystemService(PowerManager::class.java)).setIsInteractive(false)
+                service.start(TvConfig(powerOnHomeAlways = true, consumeVolumeKeys = true))
+
+                screenOn()
+                idleFor(POWER_ON_ALWAYS_DELAY_MS)
+
+                homeStarted().shouldBeTrue()
             }
 
             test("a new config while power on home always waits keeps its time and a key still stops it") {

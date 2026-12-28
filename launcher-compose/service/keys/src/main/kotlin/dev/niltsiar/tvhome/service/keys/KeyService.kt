@@ -170,6 +170,7 @@ public class KeyService : AccessibilityService() {
     /** Reads [config] in: the maps, the redirects and the window events they need. */
     private fun start(config: KeyServiceConfig) {
         val previousPowerOn = powerOn
+        val homePress = quickPanel?.homePress ?: HomePress.None
         val atBind = !armedAtBind
         armedAtBind = true
         tearDown()
@@ -216,6 +217,7 @@ public class KeyService : AccessibilityService() {
                     (application as HouseSeedOwner).houseSeed,
                     sleepTimer != null,
                     config.restartAsks,
+                    homePress,
                     ::openHome,
                     ::runPanelRow,
                 )
@@ -318,6 +320,8 @@ public class KeyService : AccessibilityService() {
         atBind: Boolean,
     ) {
         val power = PowerOnHome(plan, SystemClock::elapsedRealtime, timer, previous) { openHome(powerOn = true) }.also { powerOn = it }
+        // ACTION_SCREEN_OFF can still be on its way, and the receiver below will not get it.
+        if (!getSystemService(PowerManager::class.java).isInteractive) power.onScreenOff()
         if (atBind) power.armAtBind()
         val receiver =
             object : BroadcastReceiver() {

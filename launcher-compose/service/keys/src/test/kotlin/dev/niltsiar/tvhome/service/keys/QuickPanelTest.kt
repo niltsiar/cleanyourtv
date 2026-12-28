@@ -354,6 +354,23 @@ class QuickPanelTestContent :
                 }
             }
 
+            test("a short home press goes home when a new config comes between its halves") {
+                service.start(PanelOn)
+                down(KeyEvent.KEYCODE_HOME, at = 1_000).shouldBeTrue()
+                service.start(PanelOn.copy(appKeys = listOf("190:com.netflix.ninja")))
+
+                up(KeyEvent.KEYCODE_HOME, downAt = 1_000, at = 1_100).shouldBeTrue()
+                homeStarted().shouldBeTrue()
+            }
+
+            test("the up of a home that went down before the service read its config is left to android") {
+                down(KeyEvent.KEYCODE_HOME, at = 1_000).shouldBeFalse()
+                service.start(PanelOn)
+
+                up(KeyEvent.KEYCODE_HOME, downAt = 1_000, at = 1_100).shouldBeFalse()
+                homeStarted().shouldBeFalse()
+            }
+
             test("home closes the panel without going home and a later short press goes home") {
                 open()
 
