@@ -67,35 +67,62 @@ internal fun powerOnPlan(
 /**
  * power_on_home and power_on_home_always. A Live TV window the firmware opens by itself at power-on goes back to Home until
  * the first key press; with [PowerOnPlan.always], Home also comes up [POWER_ON_ALWAYS_DELAY_MS] after boot or screen-on,
- * whatever is in front, unless a key was pressed since. [uptime] is the time since boot in ms.
+ * whatever is in front, unless a key was pressed since. ACTION_SCREEN_ON can arrive seconds after the screen is on, so a key
+ * since the screen went off counts too. [previous] is the one a new config replaces: its wait and its keys carry on.
+ * [uptime] is the time since boot in ms.
  */
 internal class PowerOnHome(
     private val plan: PowerOnPlan,
     private val uptime: () -> Long,
     private val timer: Timer,
-    carriedArmedUntil: Long = 0L,
+    previous: PowerOnHome? = null,
     private val openHome: () -> Unit,
 ) {
     /** Up to when the Live TV redirect and the delayed Home stay armed, on the [uptime] clock; 0 when disarmed. */
-    var armedUntil = carriedArmedUntil
-        private set
-    private val homeAtPowerOn = Runnable { if (stillArmed(uptime(), armedUntil)) openHome() }
+    private var armedUntil: Long = previous?.armedUntil ?: 0L
+
+    /** When the delayed Home is due, on the [uptime] clock; 0 while none waits. */
+    private var homeAt: Long = if (plan.always) previous?.homeAt ?: 0L else 0L
+    private var keySinceScreenOff: Boolean = previous?.keySinceScreenOff ?: false
+    private val homeAtPowerOn =
+        Runnable {
+            homeAt = 0L
+            if (stillArmed(uptime(), armedUntil)) openHome()
+        }
+
+    init {
+        if (homeAt != 0L) timer.post(homeAtPowerOn, (homeAt - uptime()).coerceAtLeast(0L))
+    }
 
     /** The service connected: armed for the boot window when this bind is part of the boot. */
     fun armAtBind() {
         if (uptime() >= BOOT_WINDOW_MS) return
         armedUntil = BOOT_WINDOW_MS
-        if (plan.always) timer.post(homeAtPowerOn, POWER_ON_ALWAYS_DELAY_MS)
+        waitForHome()
+    }
+
+    fun onScreenOff() {
+        keySinceScreenOff = false
     }
 
     fun onScreenOn() {
+        if (keySinceScreenOff) return
         armedUntil = uptime() + SCREEN_ON_WINDOW_MS
-        if (plan.always) timer.post(homeAtPowerOn, POWER_ON_ALWAYS_DELAY_MS)
+        waitForHome()
+    }
+
+    private fun waitForHome() {
+        if (!plan.always) return
+        homeAt = uptime() + POWER_ON_ALWAYS_DELAY_MS
+        timer.cancel(homeAtPowerOn)
+        timer.post(homeAtPowerOn, POWER_ON_ALWAYS_DELAY_MS)
     }
 
     /** The first key after power-on hands the TV to the user (power and wake keys don't count). */
     fun onKeyDown(keyCode: Int) {
-        if (armedUntil != 0L && keyCode != KeyEvent.KEYCODE_POWER && keyCode != KeyEvent.KEYCODE_WAKEUP) armedUntil = 0
+        if (keyCode == KeyEvent.KEYCODE_POWER || keyCode == KeyEvent.KEYCODE_WAKEUP) return
+        armedUntil = 0L
+        keySinceScreenOff = true
     }
 
     /** Whether a window of [pkg] that just came up is the Live TV app opened before anyone pressed a key. */
