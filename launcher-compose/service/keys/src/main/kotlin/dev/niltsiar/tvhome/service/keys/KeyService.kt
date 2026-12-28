@@ -524,15 +524,28 @@ public class KeyService : AccessibilityService() {
         if (stockHome.isEmpty() || window == null) return
         val stockPackage = window.packageName == config.stockHomeRedirect
         when {
-            stockPackage && window.className in stockHome -> stockHomeRedirect.stockHomeCameUp()
+            stockPackage && (window.className in stockHome || isStockHomeAlias(window)) -> stockHomeRedirect.stockHomeCameUp()
 
             window.packageName == ASSISTANT_PACKAGE -> stockHomeRedirect.deepLinkCameUp()
 
-            // Another activity of the stock launcher is its deep link; a view or dialog of it leaves its home screen in front.
-            stockPackage -> if (isActivity(window)) stockHomeRedirect.deepLinkCameUp()
+            // A view or dialog of the stock launcher leaves its home screen in front.
+            stockPackage && !isActivity(window) -> Unit
+
+            stockPackage && opensStockHome(window) -> stockHomeRedirect.deepLinkCameUp()
+
+            stockPackage -> stockHomeRedirect.otherWindowCameUp(activity = false)
 
             window != ownHome -> stockHomeRedirect.otherWindowCameUp(isActivity(window))
         }
+    }
+
+    /**
+     * The stock home under a class its package does not declare: Hisense JuUI 9 reports
+     * com.ju.homepage.launcher.LauncherActivity for the declared com.ju.main.launcher.LauncherActivity.
+     */
+    private fun isStockHomeAlias(window: ComponentName): Boolean {
+        val name = window.className.substringAfterLast('.')
+        return stockHome.any { it.substringAfterLast('.') == name } && !isActivity(window)
     }
 
     private fun isActivity(component: ComponentName): Boolean =

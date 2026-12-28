@@ -595,6 +595,49 @@ class KeyServiceTestContent :
                 started().shouldBeNull()
             }
 
+            for (
+            (activity, stays) in
+            listOf(
+                "com.google.android.apps.tv.launcherx.gateway.LauncherDeepLink" to true,
+                "com.google.apps.tiktok.nav.gateway.GatewayActivity" to true,
+                "com.google.android.apps.tv.launcherx.coreservices.bootmode.DispatchActivity" to false,
+            )
+            ) {
+                test("launcherx home after its ${activity.substringAfterLast('.')} ${if (stays) "stays" else "is sent back"}") {
+                    val launcherx = "com.google.android.apps.tv.launcherx"
+                    stockLauncherIsHome(launcherx)
+                    packages.addActivityIfNotPresent(ComponentName(launcherx, activity))
+                    service.start(TvConfig(stockHomeRedirect = launcherx))
+
+                    service.handleWindow(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, launcherx, activity)
+                    service.handleWindow(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, launcherx, "$launcherx.HomeActivity")
+                    idleFor(STOCK_HOME_DELAY_MS)
+
+                    started()?.component shouldBe home.takeUnless { stays }
+                }
+            }
+
+            for (
+            (window, declared, sentBack) in
+            listOf(
+                Triple("com.ju.homepage.launcher.LauncherActivity", false, true),
+                Triple("com.ju.homepage.launcher.LauncherActivity", true, false),
+                Triple("com.ju.homepage.SettingsActivity", false, false),
+            )
+            ) {
+                test("juui window $window, ${if (declared) "declared" else "undeclared"}, is the stock home: $sentBack") {
+                    val juui = "com.jamdeo.tv.vod"
+                    installHome(ComponentName(juui, "com.ju.main.launcher.LauncherActivity"), Intent.CATEGORY_HOME)
+                    if (declared) packages.addActivityIfNotPresent(ComponentName(juui, window))
+                    service.start(TvConfig(stockHomeRedirect = juui))
+
+                    service.handleWindow(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, juui, window)
+                    idleFor(STOCK_HOME_DELAY_MS)
+
+                    started()?.component shouldBe home.takeIf { sentBack }
+                }
+            }
+
             test("another apps activity cancels a pending stock home redirect and a panel closing does not") {
                 stockLauncherIsHome("com.stock.launcher")
                 installLeanbackApp("com.google.android.youtube.tv")
