@@ -80,7 +80,7 @@ public class KeyService : AccessibilityService() {
     private var ownHome: ComponentName? = null
     private var frontPackage = ""
     private var unlockReceiver: BroadcastReceiver? = null
-    private var screenOnReceiver: BroadcastReceiver? = null
+    private var screenReceiver: BroadcastReceiver? = null
     private var gamepads: GamepadPassthrough? = null
     private var restartPress: RestartPress? = null
     private var sleepTimer: SleepCountdown? = null
@@ -169,7 +169,8 @@ public class KeyService : AccessibilityService() {
 
     /** Reads [config] in: the maps, the redirects and the window events they need. */
     private fun start(config: KeyServiceConfig) {
-        val armedUntil = powerOn?.armedUntil ?: 0L
+        val previousPowerOn = powerOn
+        val homePress = quickPanel?.homePress ?: HomePress.None
         val atBind = !armedAtBind
         armedAtBind = true
         tearDown()
@@ -189,7 +190,7 @@ public class KeyService : AccessibilityService() {
         homeOpener = HomeOpener(this, config.stockHomeRedirect, stockHome)
         ownHome = homeComponent()
         val plan = config.powerOn
-        if (plan.enabled) armPowerOnHome(plan, armedUntil, atBind)
+        if (plan.enabled) armPowerOnHome(plan, previousPowerOn, atBind)
         // The service XML subscribes to no events, so the redirects ask for window changes only when one is on.
         val windowEvents = stockHome.isNotEmpty() || plan.liveTv.isNotEmpty() || keys.watchesFront
         serviceInfo?.let {
@@ -216,6 +217,7 @@ public class KeyService : AccessibilityService() {
                     (application as HouseSeedOwner).houseSeed,
                     sleepTimer != null,
                     config.restartAsks,
+                    homePress,
                     ::openHome,
                     ::runPanelRow,
                 )
@@ -314,20 +316,22 @@ public class KeyService : AccessibilityService() {
 
     private fun armPowerOnHome(
         plan: PowerOnPlan,
-        armedUntil: Long,
+        previous: PowerOnHome?,
         atBind: Boolean,
     ) {
-        val power = PowerOnHome(plan, SystemClock::elapsedRealtime, timer, armedUntil) { openHome(powerOn = true) }.also { powerOn = it }
+        val power = PowerOnHome(plan, SystemClock::elapsedRealtime, timer, previous) { openHome(powerOn = true) }.also { powerOn = it }
+        // ACTION_SCREEN_OFF can still be on its way, and the receiver below will not get it.
+        if (!getSystemService(PowerManager::class.java).isInteractive) power.onScreenOff()
         if (atBind) power.armAtBind()
         val receiver =
             object : BroadcastReceiver() {
                 override fun onReceive(
                     context: Context,
                     intent: Intent,
-                ) = power.onScreenOn()
+                ) = if (intent.action == Intent.ACTION_SCREEN_ON) power.onScreenOn() else power.onScreenOff()
             }
-        screenOnReceiver = receiver
-        registerReceiver(receiver, IntentFilter(Intent.ACTION_SCREEN_ON))
+        screenReceiver = receiver
+        registerReceiver(receiver, IntentFilter(Intent.ACTION_SCREEN_ON).apply { addAction(Intent.ACTION_SCREEN_OFF) })
     }
 
     /**
@@ -352,8 +356,8 @@ public class KeyService : AccessibilityService() {
         volume = null
         powerOn?.stop()
         powerOn = null
-        screenOnReceiver?.let(::unregisterReceiver)
-        screenOnReceiver = null
+        screenReceiver?.let(::unregisterReceiver)
+        screenReceiver = null
         disarmStandbyExit()
         timer.cancel(homeAfterKey)
         stockHomeRedirect.cancel()
@@ -372,7 +376,11 @@ public class KeyService : AccessibilityService() {
      * home_long_press_home, a "hold:" entry alone on Home runs on a held press and leaves the tap to Home.
      */
     internal fun handleKey(event: KeyEvent): Boolean {
-        if (event.action == KeyEvent.ACTION_DOWN) powerOn?.onKeyDown(event.keyCode)
+        if (event.action == KeyEvent.ACTION_DOWN) {
+            powerOn?.onKeyDown(event.keyCode)
+            quickPanel?.newPress(event.keyCode)
+            sleepTimer?.newPress(event.keyCode)
+        }
         quickPanel?.handleKey(event)?.let { return it }
         if (sleepTimer?.handleKey(event) == true) return true
         if (volume?.handle(event) == true) return true

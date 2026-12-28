@@ -901,6 +901,71 @@ class KeyServiceTestContent :
                 started().shouldBeNull()
             }
 
+            test("power on home always waits when a key was pressed before the screen on broadcast came") {
+                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMinutes(10))
+                service.start(TvConfig(powerOnHomeAlways = true))
+                service.handleKey(key(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_DOWN))
+                screenOff()
+                service.handleKey(key(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_DOWN))
+
+                screenOn()
+                idleFor(POWER_ON_ALWAYS_DELAY_MS)
+                withClue("a key since the screen went off") { homeStarted().shouldBeFalse() }
+
+                screenOff()
+                screenOn()
+                idleFor(POWER_ON_ALWAYS_DELAY_MS)
+                withClue("no key since the screen went off") { homeStarted().shouldBeTrue() }
+            }
+
+            test("a new config does not take back what a key before the screen on broadcast said") {
+                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMinutes(10))
+                service.start(TvConfig(powerOnHomeAlways = true))
+                screenOff()
+                @Suppress("DEPRECATION")
+                shadowOf(app.getSystemService(PowerManager::class.java)).setIsInteractive(true) // awake, its broadcast still to come
+                service.handleKey(key(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_DOWN))
+                service.start(TvConfig(powerOnHomeAlways = true, consumeVolumeKeys = true))
+
+                screenOn()
+                idleFor(POWER_ON_ALWAYS_DELAY_MS)
+
+                homeStarted().shouldBeFalse()
+            }
+
+            test("a new config before the screen off broadcast came does not cost the next power on its home") {
+                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMinutes(10))
+                service.start(TvConfig(powerOnHomeAlways = true))
+                service.handleKey(key(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_DOWN))
+                @Suppress("DEPRECATION")
+                shadowOf(app.getSystemService(PowerManager::class.java)).setIsInteractive(false)
+                service.start(TvConfig(powerOnHomeAlways = true, consumeVolumeKeys = true))
+
+                screenOn()
+                idleFor(POWER_ON_ALWAYS_DELAY_MS)
+
+                homeStarted().shouldBeTrue()
+            }
+
+            test("a new config while power on home always waits keeps its time and a key still stops it") {
+                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMinutes(10))
+                service.start(TvConfig(powerOnHomeAlways = true))
+                screenOn()
+                idleFor(300)
+                service.start(TvConfig(powerOnHomeAlways = true, consumeVolumeKeys = true))
+                idleFor(POWER_ON_ALWAYS_DELAY_MS - 301)
+                homeStarted().shouldBeFalse()
+                idleFor(1)
+                homeStarted().shouldBeTrue()
+
+                screenOn()
+                idleFor(300)
+                service.start(TvConfig(powerOnHomeAlways = true))
+                service.handleKey(key(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_DOWN))
+                idleFor(POWER_ON_ALWAYS_DELAY_MS)
+                homeStarted().shouldBeFalse()
+            }
+
             test("a pick written after the bind stops power on home always and clearing it brings it back") {
                 shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMinutes(10))
                 val picks = MutableStateFlow<String?>(null)

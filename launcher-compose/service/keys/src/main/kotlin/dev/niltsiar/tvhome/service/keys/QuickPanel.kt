@@ -85,6 +85,9 @@ internal data class PanelLook(
     val look: Look,
 )
 
+/** A Home press as [QuickPanelControl] sees it: no DOWN seen, down and going Home on its UP, or down with nothing left to do. */
+internal enum class HomePress { None, Down, Spent }
+
 /**
  * quick_panel of a bound [KeyService], which gives it the keys while the key filter is on. The Home key is its own: held
  * for [HOLD_MS] it opens the panel as the time passes, released earlier it calls [goHome]. While the panel shows, Back
@@ -101,6 +104,7 @@ internal class QuickPanelControl(
     private val seed: StateFlow<Color>,
     sleepTimer: Boolean,
     private val restartAsks: Boolean,
+    homePressBefore: HomePress,
     private val goHome: () -> Unit,
     private val run: (PanelRow) -> Unit,
 ) {
@@ -112,14 +116,17 @@ internal class QuickPanelControl(
         }
     private var confirming by mutableStateOf(false)
     private var focus by mutableStateOf<PanelRow?>(null)
-    private var held = false
+
+    /** A new control starts from the one a new config replaces: Home can be down between them. */
+    var homePress: HomePress = homePressBefore
+        private set
 
     /** The key whose DOWN the panel took, so its UP is taken too and the app never sees half a press. */
     private var taken: Int? = null
     private var screenOff: BroadcastReceiver? = null
     private val hold =
         Runnable {
-            held = true
+            homePress = HomePress.Spent
             open()
         }
     private val audio = context.getSystemService(AudioManager::class.java)
@@ -163,30 +170,37 @@ internal class QuickPanelControl(
         isOpen = false
     }
 
-    /** For a service that stops receiving keys: a Home press whose UP will not come opens nothing. */
+    /** Drops the Home press now down: neither its hold nor an UP that still comes opens anything. */
     fun release() {
         timer.cancel(hold)
-        held = false
+        if (homePress == HomePress.Down) homePress = HomePress.Spent
     }
 
-    /** The Home key, DOWN and UP both taken. */
+    /** The Home key, taken, but for an UP whose DOWN went to Android: that press is Android's. */
     fun homeKey(event: KeyEvent): Boolean {
         when (event.action) {
             KeyEvent.ACTION_DOWN -> {
                 if (event.repeatCount == 0) {
                     timer.cancel(hold)
-                    held = false
+                    homePress = HomePress.Down
                     timer.post(hold, HOLD_MS)
                 }
             }
 
             KeyEvent.ACTION_UP -> {
                 timer.cancel(hold)
-                if (!held && !event.isCanceled) goHome()
-                held = false
+                val press = homePress
+                homePress = HomePress.None
+                if (press == HomePress.Down && !event.isCanceled) goHome()
+                return press != HomePress.None
             }
         }
         return true
+    }
+
+    /** A new press of [code]: a DOWN taken before it whose UP never came no longer counts. */
+    fun newPress(code: Int) {
+        if (code == taken) taken = null
     }
 
     /** A key while the panel shows: true to take it, false to pass it to the panel's window, null for the service to go on. */
@@ -202,8 +216,11 @@ internal class QuickPanelControl(
                 if (event.action == KeyEvent.ACTION_DOWN) {
                     close()
                     taken = code
+                    true
+                } else {
+                    // The Home that opened the panel ends here; a Back went down before the panel and goes on.
+                    if (code == KeyEvent.KEYCODE_HOME) true else null
                 }
-                true
             }
 
             KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT,

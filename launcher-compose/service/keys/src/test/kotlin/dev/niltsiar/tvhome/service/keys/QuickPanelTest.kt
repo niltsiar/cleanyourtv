@@ -290,6 +290,87 @@ class QuickPanelTestContent :
                 press(KeyEvent.KEYCODE_BACK) shouldBe (false to false)
             }
 
+            test("a back whose up never came leaves the next back whole") {
+                open()
+                down(KeyEvent.KEYCODE_BACK, at = 9_000).shouldBeTrue()
+
+                press(KeyEvent.KEYCODE_BACK) shouldBe (false to false)
+            }
+
+            test("the up of a back that went down before the panel opened passes on") {
+                service.start(PanelOn)
+                down(KeyEvent.KEYCODE_BACK, at = 900).shouldBeFalse()
+                down(KeyEvent.KEYCODE_HOME, at = 1_000)
+                idleFor(HOLD_MS)
+                panels() shouldHaveSize 1
+
+                up(KeyEvent.KEYCODE_BACK, downAt = 900, at = 1_600).shouldBeFalse()
+                panels() shouldHaveSize 1
+            }
+
+            test("the up of a back with a hold entry that went down before the panel opened ends its hold") {
+                service.start(PanelOn.copy(appKeys = listOf("hold:${KeyEvent.KEYCODE_BACK}:sleep")))
+                down(KeyEvent.KEYCODE_HOME, at = 1_000)
+                idleFor(HOLD_MS - 100)
+                down(KeyEvent.KEYCODE_BACK, at = 1_400).shouldBeTrue()
+                idleFor(100)
+                panels() shouldHaveSize 1
+
+                up(KeyEvent.KEYCODE_BACK, downAt = 1_400, at = 1_550).shouldBeTrue()
+                idleFor(HOLD_MS)
+                shadowOf(service).globalActionsPerformed.shouldBeEmpty()
+            }
+
+            test("an ok on the sleep card whose up never came leaves the next ok whole when the panel took its down") {
+                service.start(PanelOn.copy(sleepTimer = true))
+                service.stepSleepTimer()
+                idleFor(14 * 60_000L)
+                down(KeyEvent.KEYCODE_DPAD_CENTER, at = 900).shouldBeTrue()
+                open(PanelOn.copy(sleepTimer = true))
+
+                down(KeyEvent.KEYCODE_DPAD_CENTER, at = 3_000).shouldBeFalse()
+                panel().close()
+                up(KeyEvent.KEYCODE_DPAD_CENTER, downAt = 3_000, at = 3_100).shouldBeFalse()
+            }
+
+            for (closes in listOf("back", "a picked row", "a new config")) {
+                test("home still held when $closes closes the panel does not go home on its release") {
+                    service.start(PanelOn)
+                    down(KeyEvent.KEYCODE_HOME, at = 1_000)
+                    idleFor(HOLD_MS)
+                    panels() shouldHaveSize 1
+
+                    when (closes) {
+                        "back" -> press(KeyEvent.KEYCODE_BACK)
+                        "a picked row" -> panel().pick(PanelRow.LauncherSettings)
+                        else -> service.start(PanelOn.copy(appKeys = listOf("190:com.netflix.ninja")))
+                    }
+                    panels().shouldBeEmpty()
+                    up(KeyEvent.KEYCODE_HOME, downAt = 1_000, at = 2_000).shouldBeTrue()
+                    homeStarted().shouldBeFalse()
+
+                    press(KeyEvent.KEYCODE_HOME)
+                    homeStarted().shouldBeTrue()
+                }
+            }
+
+            test("a short home press goes home when a new config comes between its halves") {
+                service.start(PanelOn)
+                down(KeyEvent.KEYCODE_HOME, at = 1_000).shouldBeTrue()
+                service.start(PanelOn.copy(appKeys = listOf("190:com.netflix.ninja")))
+
+                up(KeyEvent.KEYCODE_HOME, downAt = 1_000, at = 1_100).shouldBeTrue()
+                homeStarted().shouldBeTrue()
+            }
+
+            test("the up of a home that went down before the service read its config is left to android") {
+                down(KeyEvent.KEYCODE_HOME, at = 1_000).shouldBeFalse()
+                service.start(PanelOn)
+
+                up(KeyEvent.KEYCODE_HOME, downAt = 1_000, at = 1_100).shouldBeFalse()
+                homeStarted().shouldBeFalse()
+            }
+
             test("home closes the panel without going home and a later short press goes home") {
                 open()
 

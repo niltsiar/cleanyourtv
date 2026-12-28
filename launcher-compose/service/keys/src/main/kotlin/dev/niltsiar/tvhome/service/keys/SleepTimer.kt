@@ -141,6 +141,11 @@ internal class SleepCountdown(
         state.value = SleepState()
     }
 
+    /** A new press of [code]: a DOWN taken before it whose UP never came no longer counts. */
+    fun newPress(code: Int) {
+        if (code == taken) taken = null
+    }
+
     /** Takes only OK and Back while the card shows, and the UP of a key it took. */
     fun handleKey(event: KeyEvent): Boolean {
         val code = event.keyCode
