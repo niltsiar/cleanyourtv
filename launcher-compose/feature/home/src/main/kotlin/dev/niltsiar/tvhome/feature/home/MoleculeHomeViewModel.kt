@@ -26,7 +26,7 @@ private data class HeaderFormat(
     val datePattern: String,
 )
 
-/** Hosts [homePresenter] with Molecule: an event Flow in, a StateFlow out. */
+/** Hosts [homePresenter] with Molecule: an event Flow in, a StateFlow out. [arrives] when this Home starts by an arrival (focus_habit_app). */
 public class MoleculeHomeViewModel(
     sources: HomeSources,
     config: StateFlow<TvConfig>,
@@ -35,6 +35,7 @@ public class MoleculeHomeViewModel(
     coroutineScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
     recompositionMode: RecompositionMode = RecompositionMode.ContextClock,
     context: CoroutineContext = AndroidUiDispatcher.Main,
+    arrives: Boolean = false,
 ) : ViewModel(coroutineScope) {
     private val events = Channel<HomeEvent>(Channel.UNLIMITED)
     private val eventFlow = events.receiveAsFlow()
@@ -47,7 +48,7 @@ public class MoleculeHomeViewModel(
     public val uiState: StateFlow<HomeUiState> =
         viewModelScope.launchMolecule(recompositionMode, context) {
             val format by headerFormat.collectAsState()
-            homePresenter(eventFlow, sources, config, effectChannel::trySend, format.locale, format.datePattern)
+            homePresenter(eventFlow, sources, config, effectChannel::trySend, format.locale, format.datePattern, arrives)
         }
 
     /** The TV's language changed: the view model outlives the activity that is recreated for it. */
@@ -111,8 +112,7 @@ public class MoleculeHomeViewModel(
             onToggleReorder = { events.trySend(HomeEvent.ToggleReorder) },
             onReorderMove = { events.trySend(HomeEvent.ReorderMove(it)) },
             onReorderOk = { events.trySend(HomeEvent.ReorderOk) },
-            onHomePressed = { events.trySend(HomeEvent.HomePressed) },
-            onArrived = { events.trySend(HomeEvent.Arrived) },
+            onHomePressed = { events.trySend(HomeEvent.HomePressed(arrives = it)) },
             onArrivalEnded = { events.trySend(HomeEvent.ArrivalEnded) },
         )
 

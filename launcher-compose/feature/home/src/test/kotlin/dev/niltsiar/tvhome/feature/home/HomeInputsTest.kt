@@ -206,7 +206,7 @@ val HomeInputsTest by testSuite(testConfig = TestConfig.testScope(isEnabled = tr
                     events.send(HomeEvent.OpenInputs)
                     awaitMatching { it.inputsOpen }
 
-                    events.send(HomeEvent.HomePressed)
+                    events.send(HomeEvent.HomePressed())
 
                     (awaitMatching { !it.inputsOpen }.inputsOpen).shouldBeFalse()
                     cancelAndIgnoreRemainingEvents()

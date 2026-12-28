@@ -181,20 +181,31 @@ internal fun homePresenter(
 internal fun rememberHomeViewModel(
     sources: HomeSources,
     config: TvConfig,
+    arrives: Boolean = false,
     onEffect: (HomeEffect) -> Unit = {},
-): MoleculeHomeViewModel = rememberHomeViewModel(sources, remember(config) { MutableStateFlow(config) }, onEffect)
+): MoleculeHomeViewModel = rememberHomeViewModel(sources, remember(config) { MutableStateFlow(config) }, arrives, onEffect)
 
 /** The real view model on the composition's scope, its effects passed to [onEffect]. */
 @Composable
 internal fun rememberHomeViewModel(
     sources: HomeSources,
     config: StateFlow<TvConfig>,
+    arrives: Boolean = false,
     onEffect: (HomeEffect) -> Unit = {},
 ): MoleculeHomeViewModel {
     val scope = rememberCoroutineScope()
     val viewModel =
         remember {
-            MoleculeHomeViewModel(sources, config, Locale.ENGLISH, "EEEE d MMMM", scope, RecompositionMode.Immediate, EmptyCoroutineContext)
+            MoleculeHomeViewModel(
+                sources,
+                config,
+                Locale.ENGLISH,
+                "EEEE d MMMM",
+                scope,
+                RecompositionMode.Immediate,
+                EmptyCoroutineContext,
+                arrives,
+            )
         }
     LaunchedEffect(viewModel) { viewModel.effects.collect { onEffect(it) } }
     return viewModel

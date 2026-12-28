@@ -20,7 +20,9 @@ import dev.niltsiar.tvhome.core.model.ShelfItem
 import dev.niltsiar.tvhome.core.model.inputIdOf
 import dev.niltsiar.tvhome.core.model.nowPlayingCard
 import dev.niltsiar.tvhome.core.model.shelfSourceOf
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** A saved order, applied over the list [base] it was made from until the app list changes (the next load reads the file). */
 internal class SavedOrder(
@@ -46,6 +48,12 @@ internal data class Launch(
     val openedBefore: Map<String, Long>,
     val says: Boolean = false,
 )
+
+/** How long an arrival waits for the habit lookup before focus goes to the first tile. */
+internal const val HABIT_WAIT_MS = 500L
+
+/** Whether an arrival puts focus on the usual app's tile. */
+internal val TvConfig.focusesUsualApp: Boolean get() = habitHint && focusHabitApp
 
 /** How long a dock tile holds focus before Home reads its app shelf, so moving along the dock reads nothing. */
 internal const val SHELF_HOLD_MS = 600L
@@ -133,21 +141,41 @@ internal class HomeInteraction(
     var habit by mutableStateOf<String?>(null)
         private set
 
+    /** The first answer of the habit lookup. */
+    private val firstHabit = CompletableDeferred<String?>()
+
+    /** The app a Home that starts by an arrival puts focus on: null with focus_habit_app off or no answer in [HABIT_WAIT_MS]. */
+    suspend fun usualAtStart(): String? =
+        if (config.value.focusesUsualApp) withTimeoutOrNull(HABIT_WAIT_MS) { firstHabit.await() } else null
+
     /** Counts the arrivals focus_habit_app acts on; each one looks the habit up again. */
     var arrivals by mutableIntStateOf(0)
         private set
 
-    /** The last arrival still waits for the habit: no key, Home key or stop came since. */
+    /** The last arrival still waits for the habit, and for its focus: no key, Home key or stop came since. */
     private var arrivalWaits = false
 
-    /** With an arrival waiting and no menu, mode or list open, focus goes to the tile of [packageName] in the dock or grid. */
     fun habitFound(packageName: String?) {
         habit = packageName
+        firstHabit.complete(packageName)
+        endWait(packageName)
+    }
+
+    /** The habit lookup has had [HABIT_WAIT_MS]: an arrival waits no longer. */
+    fun habitLate() {
+        endWait(usual = null)
+    }
+
+    /** With an arrival waiting and no menu, mode or list open, focus goes to the tile of the [usual] app, else to the first. */
+    private fun endWait(usual: String?) {
         if (!arrivalWaits) return
         arrivalWaits = false
-        if (packageName == null || menu != null || session != null || inputsOpen) return
-        (shown.dock + shown.grid).firstOrNull { it.packageName == packageName }?.let { focus(it.key) }
+        if (menu != null || session != null || inputsOpen) return
+        (homeTile(usual) ?: shown.all.firstOrNull())?.let { focus(it.key) }
     }
+
+    /** The dock or grid tile of [packageName], null for null. */
+    private fun homeTile(packageName: String?): AppEntry? = (shown.dock + shown.grid).firstOrNull { it.packageName == packageName }
 
     /**
      * The app a tile press is opening with press_feedback, from the press until Home stops, the host starts no app or
@@ -371,16 +399,14 @@ internal class HomeInteraction(
                 settingsReturn = SettingsReturn(event.reorder)
             }
 
-            HomeEvent.HomePressed -> {
+            is HomeEvent.HomePressed -> {
                 arrivalWaits = false
                 closeAll()
-                shown.all.firstOrNull()?.let { rememberFocus(it.key, slot = 0) }
-            }
-
-            HomeEvent.Arrived -> {
-                if (config.value.habitHint && config.value.focusHabitApp) {
+                arrivalWaits = event.arrives && config.value.focusesUsualApp
+                if (arrivalWaits) {
                     arrivals++
-                    arrivalWaits = true
+                } else {
+                    shown.all.firstOrNull()?.let { rememberFocus(it.key, slot = 0) }
                 }
             }
 
@@ -458,11 +484,18 @@ internal class HomeInteraction(
         topBarApps = loaded
     }
 
-    /** An app came or went under a session: keep the order so far. */
-    suspend fun listLoaded(loaded: AppList) {
+    /** An app came or went under a session: keep the order so far. Focus is on the [usual] app's tile, if it has one. */
+    suspend fun listLoaded(
+        loaded: AppList,
+        usual: String? = null,
+    ) {
         list = loaded
         awaitingApps = false
-        if (restoring && loaded.apps.isNotEmpty()) {
+        val start = homeTile(usual)
+        if (start != null) {
+            restoring = false
+            rememberFocus(start.key)
+        } else if (restoring && loaded.apps.isNotEmpty()) {
             restoring = false
             focusedKey =
                 (loaded.apps.firstOrNull { it.key == focusedKey } ?: loaded.apps[memory.slot.coerceIn(0, loaded.apps.lastIndex)]).key

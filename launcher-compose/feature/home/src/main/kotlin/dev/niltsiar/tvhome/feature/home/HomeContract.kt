@@ -369,12 +369,11 @@ internal sealed interface HomeEvent {
     ) : HomeEvent
 
     /** The Home key was pressed while Home shows. */
-    data object HomePressed : HomeEvent
+    data class HomePressed(
+        val arrives: Boolean = false,
+    ) : HomeEvent
 
-    /** Home was arrived at from outside, at its start or with the Home key from an app, and focus is on the first tile. */
-    data object Arrived : HomeEvent
-
-    /** A key went down or the library opened since the last [Arrived]. */
+    /** A key went down or the library opened since the last [HomePressed] that arrived. */
     data object ArrivalEnded : HomeEvent
 
     /** The host started no app for the tile [key]: the launch failed, or the tile switched input instead. */

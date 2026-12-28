@@ -395,8 +395,8 @@ internal const val GRID_ITEMS_BEFORE = 2
  * shelf label updates.
  * The shelf title stays under the top bar; rows fade out as they scroll up to it.
  * [homePresses] counts Home key presses that reach Home while it shows; each one scrolls to the top and focuses the first dock tile.
- * [arrivalPress] is the Home press that brought Home back from outside, 0 for a Home started in a new process, or
- * [NO_ARRIVAL]: once focus is on the first tile, that arrival lets focus_habit_app move it to the usual app's tile.
+ * [arrivalPress] is the Home press that brought Home back from outside, or [NO_ARRIVAL]: with focus_habit_app that press leaves
+ * focus to Home's state, which asks for the usual app's tile, or the first one.
  * [layout] is the theme's: dock size and grid columns, rows that must fit below the dock, one sideways row.
  * [topBar] is the theme's top bar: which buttons show and how.
  * [wallpaperLayout] is the theme's say over the picture behind Home, which [HomeUiState.wallpaper] supplies.
@@ -875,7 +875,6 @@ private fun HomeContent(
             val shown = state()
             val target = shown.focusedKey?.takeIf { key -> (shown.dock + shown.grid).any { it.key == key } } ?: shown.dock.first().key
             focusOn(target, gridState, dockRow, currentLayout.value.singleRow, state, input)
-            input.arrive(arrivalPress(), homePresses())
         }
     }
     LaunchedEffect(gridState) {
@@ -901,15 +900,20 @@ private fun HomeContent(
         }
     }
     LaunchedEffect(gridState) {
-        snapshotFlow(homePresses).drop(1).collect {
-            input.actions.onHomePressed()
+        snapshotFlow(homePresses).drop(1).collect { press ->
+            val arrives = press == arrivalPress()
+            input.homePressed(arrives)
+            if (arrives && state().config.focusesUsualApp) {
+                // Home's state asks for focus once, when it knows the usual app.
+                input.travel.reset()
+                return@collect
+            }
             gridState.scrollToItem(0)
             if (state().dock.isNotEmpty()) {
                 // The dock attaches during the layout that follows the scroll.
                 withFrameNanos { }
                 input.travel.reset()
                 firstDockTile.requestFocus()
-                input.arrive(arrivalPress(), homePresses())
             }
         }
     }
