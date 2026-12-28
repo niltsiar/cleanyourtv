@@ -43,7 +43,7 @@ internal fun ClockHost(graph: AppGraph) {
     // Home's current picture, read again each minute so a collection's rotation goes on while the clock is up. It decodes
     // off the main thread, and the glow shows until the first one is ready.
     val picture by produceState<ImageBitmap?>(initialValue = null, time, clockWallpaper) {
-        value = if (clockWallpaper) graph.screensaverWallpaper.current() else null
+        value = if (clockWallpaper && time != null) graph.screensaverWallpaper.current() else null
     }
     TvTheme(look = look, seed = { seed.value }, motion = motion) {
         ClockScene(face = face, glow = clockGlow, picture = picture)
