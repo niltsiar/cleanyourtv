@@ -53,8 +53,12 @@ class ClockDream :
         registry.currentState = Lifecycle.State.RESUMED
     }
 
+    /**
+     * Android can detach the window first (seen on a TCL G08, Android 12, on waking): a destroyed lifecycle cannot go back,
+     * and the exception would take the whole process down, the key service of the remote's buttons with it.
+     */
     override fun onDreamingStopped() {
-        registry.currentState = Lifecycle.State.STARTED
+        if (registry.currentState.isAtLeast(Lifecycle.State.STARTED)) registry.currentState = Lifecycle.State.STARTED
         super.onDreamingStopped()
     }
 
