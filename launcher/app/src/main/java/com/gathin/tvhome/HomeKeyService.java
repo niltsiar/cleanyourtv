@@ -379,7 +379,7 @@ public class HomeKeyService extends AccessibilityService {
         if (stockHome.isEmpty() || pkg == null || cls == null) return;
         long now = SystemClock.elapsedRealtime();
         String window = pkg.toString();
-        if (stockHome.contains(cls.toString())) {
+        if (stockHome.contains(cls.toString()) || isStockHomeAlias(pkg, cls)) {
             // Google TV shows voice search results in launcherx's HomeActivity, reached through the Assistant and
             // launcherx's own LauncherDeepLink; sending that back here lost the results. Such a window stays.
             boolean onPurpose = deepLinked(now, stockDeepLinkUntil);
@@ -396,7 +396,8 @@ public class HomeKeyService extends AccessibilityService {
                 // cancels it.
                 handler.postDelayed(stockHomeBack, STOCK_HOME_DELAY_MS);
             }
-        } else if (opensStockHome(window, stockHomePackage) && (ASSISTANT_PACKAGE.equals(window) || isActivity(pkg, cls))) {
+        } else if (opensStockHome(window, cls.toString(), stockHomePackage)
+                && (ASSISTANT_PACKAGE.equals(window) || isActivity(pkg, cls))) {
             stockDeepLinkUntil = now + DEEP_LINK_WINDOW_MS;
             handler.removeCallbacks(stockHomeBack);
             otherWindowSinceRedirect = true;
@@ -419,9 +420,28 @@ public class HomeKeyService extends AccessibilityService {
     /** After the first stock home window opened on purpose, how long its repeats still count as the same opening. */
     static final long DEEP_LINK_BURST_MS = 1_500L;
 
-    /** A window from the Assistant, or from the stock launcher itself (its deep link trampoline). */
-    static boolean opensStockHome(String pkg, String stockHomePackage) {
-        return ASSISTANT_PACKAGE.equals(pkg) || stockHomePackage.equals(pkg);
+    /** Google TV's stock launcher, the one whose boot-mode DispatchActivity starts on wake. */
+    static final String LAUNCHERX_PACKAGE = "com.google.android.apps.tv.launcherx";
+
+    /**
+     * A window from the Assistant, or from the stock launcher on its way to a deep link (voice search results).
+     * Only launcherx is narrowed to its gateway classes; other stock homes keep the package check, since their
+     * deep-link classes are named differently (Fire OS 8: ...deeplink.activity.SearchResultsDeepLinkActivityDI).
+     */
+    static boolean opensStockHome(String pkg, String cls, String stockHomePackage) {
+        if (ASSISTANT_PACKAGE.equals(pkg)) return true;
+        if (!stockHomePackage.equals(pkg)) return false;
+        return !LAUNCHERX_PACKAGE.equals(pkg) || isStockDeepLink(cls);
+    }
+
+    /**
+     * launcherx's deep-link gateway activities: its activity aliases (LauncherDeepLink and siblings) and their
+     * target com.google.apps.tiktok.nav.gateway.GatewayActivity. Its boot-mode DispatchActivity is not one: it
+     * starts on SCREEN_OFF and on power wake, and counting it as an on-purpose deep link kept the home screen it
+     * opens on wake from being sent back here.
+     */
+    static boolean isStockDeepLink(String cls) {
+        return cls != null && (cls.endsWith("DeepLink") || cls.startsWith("com.google.apps.tiktok.nav.gateway."));
     }
 
     static boolean deepLinked(long now, long deepLinkUntil) {
@@ -440,6 +460,33 @@ public class HomeKeyService extends AccessibilityService {
     /** A view or dialog of the stock launcher, not one of its activities: its home screen is still what is in front. */
     private boolean isStockHomePanel(CharSequence pkg, CharSequence cls) {
         return pkg != null && cls != null && stockHomePackage.contentEquals(pkg) && !isActivity(pkg, cls);
+    }
+
+    /**
+     * Hisense JuUI 9 (Android 11) shows its stock home in a silo window whose class name is not the declared HOME
+     * activity: the window reports com.ju.homepage.launcher.LauncherActivity while com.jamdeo.tv.vod declares
+     * com.ju.main.launcher.LauncherActivity in its manifest (same simple class name; the reported class is not an
+     * activity of the package, so getActivityInfo throws NameNotFoundException). Such a window counts as the
+     * stock home too.
+     */
+    private boolean isStockHomeAlias(CharSequence pkg, CharSequence cls) {
+        if (pkg == null || cls == null || !stockHomePackage.contentEquals(pkg)) return false;
+        return stockHomeAlias(pkg.toString(), cls.toString(), stockHomePackage, stockHome, isActivity(pkg, cls));
+    }
+
+    /**
+     * The pure half of isStockHomeAlias: a window of the stock home package whose class is not in stockHome and
+     * not an activity of the package (declaredActivity), but has the simple class name of one of stockHome.
+     */
+    static boolean stockHomeAlias(String pkg, String cls, String stockHomePackage, Set<String> stockHome,
+            boolean declaredActivity) {
+        if (stockHome.isEmpty() || !stockHomePackage.equals(pkg)) return false;
+        if (stockHome.contains(cls) || declaredActivity) return false;
+        String simple = cls.substring(cls.lastIndexOf('.') + 1);
+        for (String stock : stockHome) {
+            if (simple.equals(stock.substring(stock.lastIndexOf('.') + 1))) return true;
+        }
+        return false;
     }
 
     private boolean isOwnHome(CharSequence pkg, CharSequence cls) {

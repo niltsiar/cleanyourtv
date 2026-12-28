@@ -52,7 +52,10 @@ pictures with the whole collection, so a group named anything else, an empty gro
 ship in `wallpapers/` are refused rather than written as a group that never shows. A theme's config.json is hand-edited, so one
 that cannot be read, is not JSON, or is not a JSON object is named before the key is written, and a write it cannot
 make says so instead of ending in a traceback. An edit whose UTF-8 config would exceed the launcher's 64 KB
-read limit is refused before writing or pushing; the previous file is kept.
+read limit is refused before writing or pushing; the previous file is kept. A value holding a lone UTF-16
+surrogate - a JSON \\uXXXX escape for half a pair - is refused before that size check: config.json is written
+as UTF-8, which cannot encode one, so such a value ended the run in a UnicodeEncodeError traceback instead of
+a refusal.
 set's own arguments are read first: a switch without a value, a --theme without the folder behind it, and a word
 left over are answered with the usage line and exit 2 before a theme folder is read or written. list, status,
 show, install and remove read their own words the same way, before anything is read from this checkout or asked
@@ -301,7 +304,7 @@ def keycode_problem(values):
 APP_KEYS = "list of strings"
 
 # RemoteKeys.java's own shapes: NUMERIC_KEY = Pattern.compile("[0-9]{1,6}"), KEYCODE_KEY =
-# Pattern.compile("KEYCODE_[A-Z0-9_]+"), `if (code > 0) keys.put(...)`, and the ten words isAction() answers. A key
+# Pattern.compile("KEYCODE_[A-Z0-9_]+"), `if (code > 0) keys.put(...)`, and the eleven words isAction() answers. A key
 # listed twice is the launcher's documented last-one-wins rule, so a repeat is left alone: config.xml and a theme
 # both hand over the whole list, and the entry that wins is the one the owner wrote last.
 APP_KEY_NUMBER = re.compile(r"[0-9]{1,6}")
@@ -379,7 +382,7 @@ def app_key_problem(entry):
 def app_key_target_problem(entry, target):
     """Why launch() would open nothing for this target, or None.
 
-    launch() reads a target as an action word (isAction()'s ten), the input switcher ("inputs"), an input
+    launch() reads a target as an action word (isAction()'s eleven), the input switcher ("inputs"), an input
     ("input:<input id>"), a program guide ("guide:<package>"), an intent action ("action:<intent action>"), an
     activity ("package/.Activity") or a package; a target that is none of those - "youtube" without its dots,
     "guide:" with no package, "action:" with no dotted action - finds no launch intent and does nothing. A package name always has a dot, which is how isAction() tells a word from an app.
@@ -647,7 +650,10 @@ def input_source_problem(values):
 # Instant.parse() reads the ISO-8601 instant form - a date, 'T', a time, an optional fraction of up to nine
 # digits, then Z (an offset like +02:00 throws on Android 8, the launcher's minSdk, and reads on newer releases,
 # so it is not refused here) - and does not trim the string.
-INSTANT_TEXT = re.compile(r"(\d{4}-\d{2}-\d{2})[Tt](\d{2}):(\d{2})(?::(\d{2}))?(?:\.\d{1,9})?([Zz]|[+-]\d{2}:\d{2})")
+INSTANT_TEXT = re.compile(
+    r"(\d{4}-\d{2}-\d{2})[Tt](\d{2}):(\d{2}):(\d{2})(?:\.\d{1,9})?(?:[Zz]|([+-])(\d{2}):(\d{2}))",
+    re.ASCII,
+)
 
 
 def instant_problem(text):
@@ -661,8 +667,12 @@ def instant_problem(text):
         datetime.date.fromisoformat(m.group(1))
     except ValueError:
         return f"{text!r} is not a day on the calendar"
-    if int(m.group(2)) > 23 or int(m.group(3)) > 59 or (m.group(4) and int(m.group(4)) > 59):
+    if int(m.group(2)) > 23 or int(m.group(3)) > 59 or int(m.group(4)) > 59:
         return f"{text!r} is not a time of day"
+    if m.group(5):
+        offset_h, offset_m = int(m.group(6)), int(m.group(7))
+        if offset_h > 18 or offset_m > 59 or (offset_h == 18 and offset_m > 0):
+            return f"{text!r} does not have a valid UTC offset (-18:00 to +18:00)"
     return None
 
 
@@ -851,7 +861,8 @@ def colour_value(key, text):
             return value
         if not value:
             sys.exit("background_color takes #RRGGBB or an Android colour name, so an empty string cannot be "
-                     "read by Color.parseColor() and would stop Config.load(). Nothing was written or pushed.")
+                     "read by Color.parseColor(). Config.color() would keep the colour the theme already had. "
+                     "Nothing was written or pushed.")
         sys.exit(f"background_color takes #RRGGBB or an Android colour name, so {text!r} is not one "
                  f"Color.parseColor() reads. Config.color() would keep the colour the theme already had. "
                  f"Nothing was written or pushed.")
@@ -908,7 +919,54 @@ def locale_problem(value):
 
 
 def value_as(key, item, text):
-    """The argument read the way the key's type needs, or a refusal naming what the key takes."""
+    """The argument read the way the key's type needs, or a refusal naming what the key takes.
+
+    A decoded string holding a lone UTF-16 surrogate is refused here, before any size check or write: see
+    lone_surrogate().
+    """
+    value = read_value(key, item, text)
+    bad = lone_surrogate(value)
+    if bad is not None:
+        sys.exit(f"{key} takes {item.get('type')}, and a string in it holds the lone surrogate U+{ord(bad):04X}: "
+                 f"a JSON \\uXXXX escape for half a pair. config.json is written as UTF-8, which cannot encode "
+                 f"one, so the value could not be saved; write the whole character instead. Nothing was "
+                 f"written or pushed.")
+    return value
+
+
+def lone_surrogate(value):
+    """The first lone UTF-16 surrogate in a decoded JSON value, or None.
+
+    json.loads() takes a \\uXXXX escape for half a surrogate pair (``"\\ud800"``) and hands back a Python
+    string holding that code point on its own. config.json is written as UTF-8 with ensure_ascii=False, and
+    UTF-8 cannot encode a lone surrogate: such a value ended cmd_set() in a UnicodeEncodeError traceback from
+    the 64 KB size check, exit 1, rather than a refusal - and the file was read as UTF-8 by the launcher too,
+    so no byte sequence could have carried it. JSON's own paired escapes (``"\\ud83d\\ude00"``) decode to one
+    astral character and are kept.
+    """
+    if isinstance(value, str):
+        for ch in value:
+            if 0xD800 <= ord(ch) <= 0xDFFF:
+                return ch
+        return None
+    if isinstance(value, list):
+        for entry in value:
+            bad = lone_surrogate(entry)
+            if bad is not None:
+                return bad
+        return None
+    if isinstance(value, dict):
+        for name, entry in value.items():
+            bad = lone_surrogate(name)
+            if bad is None:
+                bad = lone_surrogate(entry)
+            if bad is not None:
+                return bad
+    return None
+
+
+def read_value(key, item, text):
+    """value_as()'s reading of the value for its type, before the UTF-8 check on the result."""
     kind = declared_kind(item)
     if kind == "config-only":
         sys.exit(f"{key} is only read from config.xml, not from a theme, so a theme push cannot set it")
@@ -946,8 +1004,10 @@ def value_as(key, item, text):
                 sys.exit(f"{key} takes YYYY-MM-DD or nothing, and {problem}. Festival.parse() turns the whole "
                          f"festival skin off for a date it cannot read. Nothing was written or pushed.")
         # Festival.parse(): Java trim() (characters up to U+0020), lowercase, then length() in UTF-16 units.
+        # surrogatepass counts a lone surrogate as the one unit Java's length() would; value_as() refuses it
+        # afterwards, and without it this count ended the run in a UnicodeEncodeError traceback.
         if key in ("festival", "seasonal_skin") and len(
-                java_trim(value).lower().encode("utf-16-le")) // 2 > 40:
+                java_trim(value).lower().encode("utf-16-le", "surrogatepass")) // 2 > 40:
             sys.exit(f"{key} takes a name of at most 40 characters, and {value!r} is longer. Festival.parse() "
                      f"returns no skin for a longer name, so the festival would be off. Nothing was written or "
                      f"pushed.")
@@ -1218,9 +1278,19 @@ def theme_config(folder):
     pushed, rather than a JSONDecodeError traceback from halfway through the command.
     """
     path = folder / "config.json"
-    if not path.is_file():
-        return {}, None            # a folder of their own with no config.json yet: set starts the file
     try:
+        # On Python 3.14 is_file() also returns False on I/O errors. Starting from an empty
+        # object then loses every other setting if the subsequent write succeeds.
+        try:
+            mode = path.stat().st_mode
+        except FileNotFoundError:
+            return {}, None  # a new theme or a dangling config link
+        except OSError as e:
+            if e.errno == errno.ELOOP:
+                return {}, f"cannot write {path}: {reason(e)}. Nothing was pushed."
+            raise
+        if not stat.S_ISREG(mode):
+            return {}, f"{path} is not a file. Nothing was written or pushed."
         text = path.read_text(encoding="utf-8-sig")
     except (OSError, UnicodeDecodeError) as e:
         return {}, f"cannot read {path}: {reason(e)}. Nothing was written or pushed."
@@ -1264,7 +1334,10 @@ def tv_python():
 
 
 def tv(command, quiet=False):
-    if not os.environ.get("TV_HOST"):
+    # Stripped as tools/tv.py strips TV_HOST: a value of only spaces is no address, but the untrimmed check
+    # let it through to tv.py, which exits 1 for an empty TV_HOST - the status of a command the TV ran and
+    # failed - instead of 2 and the "Nothing was asked of the TV." line for a run with no TV to ask.
+    if not (os.environ.get("TV_HOST") or "").strip():
         # The same two lines tools/tv.py prints for this, and the status check.py answers it with: without
         # TV_HOST there is no TV to ask anything, which is not the same as a command that failed on one.
         if sys.platform == "win32":
@@ -1549,9 +1622,15 @@ def cmd_set(key, value, theme_folder):
         problem = moods_problem(parsed, folder)
         if problem:
             sys.exit(f"{key} takes {item.get('type')}, and {problem}. Nothing was written or pushed.")
-    command = theme_command(folder)
     data[key] = parsed
     f = folder / "config.json"
+    # Check the complete config after replacing the key: a pre-existing escape in a different
+    # value or object key can still make UTF-8 encoding fail, even though the new value is valid.
+    bad = lone_surrogate(data)
+    if bad is not None:
+        sys.exit(f"{f} still holds the lone surrogate U+{ord(bad):04X}: a JSON \\uXXXX escape for half a pair. "
+                 f"Correct it before saving the theme as UTF-8. Nothing was written or pushed.")
+    command = theme_command(folder)
     text = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
     size = len(text.replace("\n", os.linesep).encode("utf-8"))
     # Config.read(File) ignores the whole overlay above this limit, not just the edited key.

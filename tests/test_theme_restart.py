@@ -225,7 +225,10 @@ class Recovery(unittest.TestCase):
         tv = TV(home='com.google.android.apps.tv.launcherx/.HomeActivity')
         restart.restart(tv, tv.pause)
         start = next(x for x in tv.calls if x.startswith('am start '))
-        self.assertIn('-n com.gathin.tvhome/.MainActivity', start)
+        # The class, not the "<id>/.MainActivity" shorthand: that one is expanded against the package part, so a
+        # launcher built with -PlauncherApplicationId would be started under a class no build declares.
+        self.assertIn('-n com.gathin.tvhome/com.gathin.tvhome.MainActivity', start)
+        self.assertNotIn('/.MainActivity', start)
         tv = TV()
         restart.restart(tv, tv.pause)
         start = next(x for x in tv.calls if x.startswith('am start '))
@@ -235,7 +238,7 @@ class Recovery(unittest.TestCase):
     def test_forked_application_id_starts_the_activity_the_tv_resolves(self):
         forked = 'com.example.home/dev.niltsiar.tvhome.MainActivity'
         tv = TV(saved='null', launch=forked)
-        with patch.object(restart, 'PACKAGE', 'com.example.home'):
+        with patch.object(restart, 'TV_PACKAGE', 'com.example.home'):
             restart.restart(tv, tv.pause)
         resolve = next(x for x in tv.calls if '-p com.example.home' in x)
         self.assertIn('resolve-activity --brief --user 0', resolve)
@@ -247,7 +250,8 @@ class Recovery(unittest.TestCase):
     def test_launch_activity_in_the_leanback_category_is_used_when_home_has_none(self):
         tv = TV(saved='null', home='com.google.android.apps.tv.launcherx/.HomeActivity',
                 launch_categories=('LEANBACK_LAUNCHER',))
-        restart.restart(tv, tv.pause)
+        with patch.object(restart, 'TV_PACKAGE', 'com.gathin.tvhome'):
+            restart.restart(tv, tv.pause)
         start = next(x for x in tv.calls if x.startswith('am start '))
         self.assertIn('-n com.gathin.tvhome/.MainActivity', start)
 
@@ -255,7 +259,7 @@ class Recovery(unittest.TestCase):
         for launch in (None, 'other.package/.MainActivity'):
             with self.subTest(launch=launch):
                 tv = TV(saved='null', launch=launch)
-                with patch.object(restart, 'PACKAGE', 'com.example.home'):
+                with patch.object(restart, 'TV_PACKAGE', 'com.example.home'):
                     with self.assertRaisesRegex(RuntimeError, r'com\.example\.home.*HOME or LEANBACK_LAUNCHER'):
                         restart.restart(tv, tv.pause)
                 self.assertFalse(any(x.startswith('am start') for x in tv.calls))

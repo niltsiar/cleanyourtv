@@ -195,6 +195,16 @@ def address_problem(raw):
         return "that is a URL, not the TV's address"
     if "/" in raw:
         return "that is a path, not the TV's address"
+    # A bracketed IPv6 address has to close its bracket, and only `:port` may follow it: split_host_port()
+    # let `[fe80::1` go to the lookup as a host name named with the bracket, and dropped an x and the port
+    # in `[fe80::1]x:5877`, asking `[fe80::1]` on 5555. Both were mistakes in the argument, reported against
+    # the TV and its network. tools/adb-closed.py and tools/philips-api.py name the same two shapes (#4377,
+    # #4385).
+    if raw.startswith("["):
+        end = raw.find("]")
+        if end == -1 or (raw[end + 1:] and not raw[end + 1:].startswith(":")):
+            return ("that is not the TV's address: an IPv6 address goes in brackets, closed, with only "
+                    "a port after them, e.g. TV_HOST=[2001:db8::1]:5555")
     return None
 
 
@@ -231,7 +241,21 @@ KEY = os.path.join(KEYDIR, "adbkey")
 # "Allow USB debugging?" prompt doesn't come back a second time for this client. From #105. While
 # tools/adbkey has no key, the stock key is the only one; once it has one, connect() offers both.
 ADB_KEY = os.path.join(os.path.expanduser("~"), ".android", "adbkey")
-if not os.path.exists(KEY) and os.path.exists(ADB_KEY) and os.path.exists(ADB_KEY + ".pub"):
+
+
+def _readable(path):
+    """Whether this account can open the file. On Windows, Controlled Folder Access (Windows Security >
+    Ransomware protection) can leave tools/adbkey/adbkey under Documents visible but unopenable to an
+    unknown python.exe: os.path.exists says yes and open() raises PermissionError, so `exists` alone
+    kept the stock key out and get_signer() died opening the client's own."""
+    try:
+        with open(path):
+            return True
+    except OSError:
+        return False
+
+
+if not _readable(KEY) and os.path.exists(ADB_KEY) and os.path.exists(ADB_KEY + ".pub"):
     KEY = ADB_KEY
 
 
